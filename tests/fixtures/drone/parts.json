@@ -1,0 +1,606 @@
+{
+ "name": "drone",
+ "unit": "m",
+ "parts": [
+  {
+   "name": "frame_bottom",
+   "group": "frame_bottom",
+   "material": "carbon",
+   "min": [
+    -0.075,
+    -0.0135,
+    -0.05
+   ],
+   "max": [
+    0.075,
+    -0.0105,
+    0.05
+   ]
+  },
+  {
+   "name": "frame_top",
+   "group": "frame_top",
+   "material": "carbon",
+   "min": [
+    -0.065,
+    0.02875,
+    -0.045
+   ],
+   "max": [
+    0.065,
+    0.03125,
+    0.045
+   ]
+  },
+  {
+   "name": "standoff_1",
+   "group": "standoffs",
+   "material": "aluminum",
+   "min": [
+    0.0505,
+    -0.0105,
+    -0.0425
+   ],
+   "max": [
+    0.0595,
+    0.02875,
+    -0.0335
+   ]
+  },
+  {
+   "name": "screw_1",
+   "group": "screws",
+   "material": "aluminum",
+   "min": [
+    0.0516,
+    0.03125,
+    -0.0414
+   ],
+   "max": [
+    0.0584,
+    0.03365,
+    -0.0346
+   ]
+  },
+  {
+   "name": "standoff_2",
+   "group": "standoffs",
+   "material": "aluminum",
+   "min": [
+    -0.0595,
+    -0.0105,
+    -0.0425
+   ],
+   "max": [
+    -0.0505,
+    0.02875,
+    -0.0335
+   ]
+  },
+  {
+   "name": "screw_2",
+   "group": "screws",
+   "material": "aluminum",
+   "min": [
+    -0.0584,
+    0.03125,
+    -0.0414
+   ],
+   "max": [
+    -0.0516,
+    0.03365,
+    -0.0346
+   ]
+  },
+  {
+   "name": "standoff_3",
+   "group": "standoffs",
+   "material": "aluminum",
+   "min": [
+    -0.0595,
+    -0.0105,
+    0.0335
+   ],
+   "max": [
+    -0.0505,
+    0.02875,
+    0.0425
+   ]
+  },
+  {
+   "name": "screw_3",
+   "group": "screws",
+   "material": "aluminum",
+   "min": [
+    -0.0584,
+    0.03125,
+    0.0346
+   ],
+   "max": [
+    -0.0516,
+    0.03365,
+    0.0414
+   ]
+  },
+  {
+   "name": "standoff_4",
+   "group": "standoffs",
+   "material": "aluminum",
+   "min": [
+    0.0505,
+    -0.0105,
+    0.0335
+   ],
+   "max": [
+    0.0595,
+    0.02875,
+    0.0425
+   ]
+  },
+  {
+   "name": "screw_4",
+   "group": "screws",
+   "material": "aluminum",
+   "min": [
+    0.0516,
+    0.03125,
+    0.0346
+   ],
+   "max": [
+    0.0584,
+    0.03365,
+    0.0414
+   ]
+  },
+  {
+   "name": "arm_fl",
+   "group": "arm_fl",
+   "material": "carbon",
+   "min": [
+    0.001778,
+    -0.0215,
+    -0.132572
+   ],
+   "max": [
+    0.132572,
+    -0.0135,
+    -0.001778
+   ]
+  },
+  {
+   "name": "motor_fl_base",
+   "group": "motor_fl",
+   "material": "plastic_black",
+   "min": [
+    0.105244,
+    -0.0135,
+    -0.142244
+   ],
+   "max": [
+    0.142244,
+    -0.0085,
+    -0.105244
+   ]
+  },
+  {
+   "name": "motor_fl_bell",
+   "group": "motor_fl",
+   "material": "anodized_red",
+   "min": [
+    0.107744,
+    -0.0085,
+    -0.139744
+   ],
+   "max": [
+    0.139744,
+    0.0075,
+    -0.107744
+   ]
+  },
+  {
+   "name": "motor_fl_shaft",
+   "group": "motor_fl",
+   "material": "aluminum",
+   "min": [
+    0.120944,
+    0.0075,
+    -0.126544
+   ],
+   "max": [
+    0.126544,
+    0.0145,
+    -0.120944
+   ]
+  },
+  {
+   "name": "prop_fl",
+   "group": "prop_fl",
+   "material": "plastic_black",
+   "min": [
+    0.113394,
+    0.0145,
+    -0.193505
+   ],
+   "max": [
+    0.134093,
+    0.0215,
+    -0.053982
+   ]
+  },
+  {
+   "name": "arm_rl",
+   "group": "arm_rl",
+   "material": "carbon",
+   "min": [
+    -0.132572,
+    -0.0215,
+    -0.132572
+   ],
+   "max": [
+    -0.001778,
+    -0.0135,
+    -0.001778
+   ]
+  },
+  {
+   "name": "motor_rl_base",
+   "group": "motor_rl",
+   "material": "plastic_black",
+   "min": [
+    -0.142244,
+    -0.0135,
+    -0.142244
+   ],
+   "max": [
+    -0.105244,
+    -0.0085,
+    -0.105244
+   ]
+  },
+  {
+   "name": "motor_rl_bell",
+   "group": "motor_rl",
+   "material": "anodized_red",
+   "min": [
+    -0.139744,
+    -0.0085,
+    -0.139744
+   ],
+   "max": [
+    -0.107744,
+    0.0075,
+    -0.107744
+   ]
+  },
+  {
+   "name": "motor_rl_shaft",
+   "group": "motor_rl",
+   "material": "aluminum",
+   "min": [
+    -0.126544,
+    0.0075,
+    -0.126544
+   ],
+   "max": [
+    -0.120944,
+    0.0145,
+    -0.120944
+   ]
+  },
+  {
+   "name": "prop_rl",
+   "group": "prop_rl",
+   "material": "plastic_black",
+   "min": [
+    -0.193505,
+    0.0145,
+    -0.134093
+   ],
+   "max": [
+    -0.053982,
+    0.0215,
+    -0.113394
+   ]
+  },
+  {
+   "name": "arm_rr",
+   "group": "arm_rr",
+   "material": "carbon",
+   "min": [
+    -0.132572,
+    -0.0215,
+    0.001778
+   ],
+   "max": [
+    -0.001778,
+    -0.0135,
+    0.132572
+   ]
+  },
+  {
+   "name": "motor_rr_base",
+   "group": "motor_rr",
+   "material": "plastic_black",
+   "min": [
+    -0.142244,
+    -0.0135,
+    0.105244
+   ],
+   "max": [
+    -0.105244,
+    -0.0085,
+    0.142244
+   ]
+  },
+  {
+   "name": "motor_rr_bell",
+   "group": "motor_rr",
+   "material": "anodized_red",
+   "min": [
+    -0.139744,
+    -0.0085,
+    0.107744
+   ],
+   "max": [
+    -0.107744,
+    0.0075,
+    0.139744
+   ]
+  },
+  {
+   "name": "motor_rr_shaft",
+   "group": "motor_rr",
+   "material": "aluminum",
+   "min": [
+    -0.126544,
+    0.0075,
+    0.120944
+   ],
+   "max": [
+    -0.120944,
+    0.0145,
+    0.126544
+   ]
+  },
+  {
+   "name": "prop_rr",
+   "group": "prop_rr",
+   "material": "plastic_black",
+   "min": [
+    -0.134093,
+    0.0145,
+    0.053982
+   ],
+   "max": [
+    -0.113394,
+    0.0215,
+    0.193505
+   ]
+  },
+  {
+   "name": "arm_fr",
+   "group": "arm_fr",
+   "material": "carbon",
+   "min": [
+    0.001778,
+    -0.0215,
+    0.001778
+   ],
+   "max": [
+    0.132572,
+    -0.0135,
+    0.132572
+   ]
+  },
+  {
+   "name": "motor_fr_base",
+   "group": "motor_fr",
+   "material": "plastic_black",
+   "min": [
+    0.105244,
+    -0.0135,
+    0.105244
+   ],
+   "max": [
+    0.142244,
+    -0.0085,
+    0.142244
+   ]
+  },
+  {
+   "name": "motor_fr_bell",
+   "group": "motor_fr",
+   "material": "anodized_red",
+   "min": [
+    0.107744,
+    -0.0085,
+    0.107744
+   ],
+   "max": [
+    0.139744,
+    0.0075,
+    0.139744
+   ]
+  },
+  {
+   "name": "motor_fr_shaft",
+   "group": "motor_fr",
+   "material": "aluminum",
+   "min": [
+    0.120944,
+    0.0075,
+    0.120944
+   ],
+   "max": [
+    0.126544,
+    0.0145,
+    0.126544
+   ]
+  },
+  {
+   "name": "prop_fr",
+   "group": "prop_fr",
+   "material": "plastic_black",
+   "min": [
+    0.053982,
+    0.0145,
+    0.113394
+   ],
+   "max": [
+    0.193505,
+    0.0215,
+    0.134093
+   ]
+  },
+  {
+   "name": "battery",
+   "group": "battery",
+   "material": "plastic_grey",
+   "min": [
+    -0.06,
+    0.03125,
+    -0.021
+   ],
+   "max": [
+    0.05,
+    0.06125,
+    0.021
+   ]
+  },
+  {
+   "name": "battery_strap",
+   "group": "battery_strap",
+   "material": "rubber_orange",
+   "min": [
+    0.012,
+    0.02925,
+    -0.023
+   ],
+   "max": [
+    0.028,
+    0.06325,
+    0.023
+   ]
+  },
+  {
+   "name": "gps_mast",
+   "group": "gps",
+   "material": "plastic_black",
+   "min": [
+    -0.0544,
+    0.03125,
+    -0.0024
+   ],
+   "max": [
+    -0.0496,
+    0.07125,
+    0.0024
+   ]
+  },
+  {
+   "name": "gps_puck",
+   "group": "gps",
+   "material": "plastic_white",
+   "min": [
+    -0.068,
+    0.07125,
+    -0.016
+   ],
+   "max": [
+    -0.036,
+    0.07825,
+    0.016
+   ]
+  },
+  {
+   "name": "gimbal_mount",
+   "group": "camera",
+   "material": "aluminum",
+   "min": [
+    0.06,
+    -0.0255,
+    -0.013
+   ],
+   "max": [
+    0.08,
+    -0.0135,
+    0.013
+   ]
+  },
+  {
+   "name": "camera_body",
+   "group": "camera",
+   "material": "plastic_black",
+   "min": [
+    0.071,
+    -0.0545,
+    -0.016
+   ],
+   "max": [
+    0.101,
+    -0.0285,
+    0.016
+   ]
+  },
+  {
+   "name": "camera_lens",
+   "group": "camera",
+   "material": "glass",
+   "min": [
+    0.101,
+    -0.051,
+    -0.0095
+   ],
+   "max": [
+    0.107,
+    -0.032,
+    0.0095
+   ]
+  },
+  {
+   "name": "camera_ring",
+   "group": "camera",
+   "material": "aluminum",
+   "min": [
+    0.1005,
+    -0.0525,
+    -0.011
+   ],
+   "max": [
+    0.1045,
+    -0.0305,
+    0.011
+   ]
+  },
+  {
+   "name": "skid_left",
+   "group": "skids",
+   "material": "plastic_black",
+   "min": [
+    -0.075,
+    -0.0792,
+    -0.0522
+   ],
+   "max": [
+    0.075,
+    -0.0135,
+    -0.0438
+   ]
+  },
+  {
+   "name": "skid_right",
+   "group": "skids",
+   "material": "plastic_black",
+   "min": [
+    -0.075,
+    -0.0792,
+    0.0438
+   ],
+   "max": [
+    0.075,
+    -0.0135,
+    0.0522
+   ]
+  }
+ ]
+}
