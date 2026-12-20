@@ -9,6 +9,7 @@ const Sound = z.object({
   duration: z.number().positive(),
   source: z.string(),
   licence: z.string(),
+  resale: z.boolean().optional(),
 });
 
 const Track = z.object({
@@ -16,6 +17,7 @@ const Track = z.object({
   duration: z.number().positive(),
   source: z.string(),
   licence: z.string(),
+  resale: z.boolean().optional(),
 });
 
 export type Sound = z.output<typeof Sound>;
@@ -48,4 +50,9 @@ export function soundPath(library: Library, sound: Sound): string {
 
 export function trackPath(library: Library, track: Track): string {
   return path.join(library.root, "music", track.file);
+}
+
+export function trialOnly(library: Library, sounds: readonly string[], track: string | null): string[] {
+  const used = [...new Set(sounds)].filter((name) => library.sounds.get(name)?.resale !== true);
+  return track !== null && library.tracks.get(track)?.resale !== true ? [track, ...used] : used;
 }

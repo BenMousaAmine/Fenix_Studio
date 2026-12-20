@@ -166,7 +166,7 @@ export const FENIX_BLOCKS: readonly FenixBlock[] = [
   {
     kind: "headline",
     layout: "full",
-    guide: "(split or full): big text that swaps between `states` (array of 1-6 strings, `\\n` for line breaks), `tones` array with one tone per state, `size` 40-240 (the largest a line may get). Shown full, every line is sized on its own to fill the width, so a short line reads as the big one: break the text so the key words stand alone (2-3 lines of 4-12 characters), and a coloured horizon fills the lower part. Cue: `swaps` list (one per state after the first).",
+    guide: "(split or full): big text that swaps between `states` (array of 1-6 strings, `\\n` for line breaks), `tones` array with one tone per state, `size` 40-240 (the largest a line may get). Shown full, every line is sized on its own to fill the width, so a short line reads as the big one: break the text so the key words stand alone (2-3 lines of 4-12 characters), and the look fills the lower part. Cue: `swaps` list (one per state after the first).",
     title: { en: "Headline", it: "Titolo", fr: "Titre" },
     description: {
       en: "Big text that swaps between states on the spoken words, each with its own tone.",
@@ -211,7 +211,7 @@ export const FENIX_BLOCKS: readonly FenixBlock[] = [
   {
     kind: "object-3d",
     layout: "full",
-    guide: "(split or full): a glossy 3D object rising onto a studio plinth and turning. Props: `shape` (`cube`, `orb`, `ring`, `capsule`), `color` (hex), `label`, `sublabel` (shown above the object), `shots` (optional list of `{ frame }` with `wide` or `part`, a close view). Cues: `in`, `spin` list (one full turn), `camera` list (one time per shot).",
+    guide: "(split or full): a glossy 3D object rising onto a studio plinth and turning. Props: `shape` (`cube`, `orb`, `ring`, `capsule`), `color` (hex; never with a look preset), `label`, `sublabel` (shown above the object), `shots` (optional list of `{ frame }` with `wide` or `part`, a close view). Cues: `in`, `spin` list (one full turn), `camera` list (one time per shot).",
     title: { en: "3D object", it: "Oggetto 3D", fr: "Objet 3D" },
     description: {
       en: "A glossy 3D object rises onto a studio plinth and turns, with a label: cube, orb, ring or capsule.",
@@ -226,7 +226,7 @@ export const FENIX_BLOCKS: readonly FenixBlock[] = [
   {
     kind: "phone-3d",
     layout: "full",
-    guide: "(split or full): a 3D phone whose screen fills with notification cards. Props: `app` (screen title), `items` 1-5 of `{ title, detail }`, `resting` (items shown from the start), `color`, `label`, `sublabel`, `shots` (optional list of `{ frame }` with `wide` or `part`, close on the screen). Cues: `in`, `camera` list (one time per shot), `items` list (one per new item), `spin` list.",
+    guide: "(split or full): a 3D phone whose screen fills with notification cards. Props: `app` (screen title), `items` 1-5 of `{ title, detail }`, `resting` (items shown from the start), `color` (hex; never with a look preset), `label`, `sublabel`, `shots` (optional list of `{ frame }` with `wide` or `part`, close on the screen). Cues: `in`, `camera` list (one time per shot), `items` list (one per new item), `spin` list.",
     title: { en: "3D phone", it: "Telefono 3D", fr: "Téléphone 3D" },
     description: {
       en: "A 3D phone whose screen fills with notifications on the spoken words.",

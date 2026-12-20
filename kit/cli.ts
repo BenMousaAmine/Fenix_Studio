@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { archiveProject, googleDrive, restoreProject, weigh, type Phase } from "./archive.ts";
@@ -7,19 +8,24 @@ import { writeGuides } from "./catalog/guides.ts";
 import { renderPreviews } from "./catalog/previews.ts";
 import { hyperframes } from "./hyperframes.ts";
 import { PlanError } from "./plan/errors.ts";
-import { FPS, prepare } from "./prepare.ts";
+import { FPS, prepare, regrade, rewords } from "./prepare.ts";
 import { study } from "./study.ts";
 import { checkBuild, review } from "./review.ts";
 import { exportVideo } from "./export.ts";
+import { verify } from "./verify.ts";
 import { cad } from "./cad.ts";
 import { finish } from "./finish.ts";
 import { look } from "./look.ts";
+import { specimen } from "./specimen.ts";
+import { LOOK_NAMES } from "./theme/looks/index.ts";
 import { measure } from "./measure.ts";
 import { narrate, speak } from "./narrate.ts";
 import type { Platform } from "./plan/schema.ts";
 
 const USAGE = `usage:
   fenix prepare <video> --out <project-dir> [--lang it] [--matte]
+  fenix grade <project-dir>
+  fenix words <project-dir>
   fenix build <plan.json> [--out <dir>]
   fenix check <project-dir>
   fenix render <project-dir> [--output <file.mp4>]
@@ -27,7 +33,8 @@ const USAGE = `usage:
   fenix study <video> --out <style-dir> [--lang it]
   fenix measure <build-dir> [--out <measure.json>]
   fenix review <build-dir> --out <review.json> [--style <metrics.json>]
-  fenix export <plan.json> --out <dir> [--each] [--finish auto|raster|eevee|cycles]
+  fenix export <plan.json> --out <dir> [--each] [--finish auto|raster|eevee|cycles] [--product]
+  fenix verify <file.mp4> [--build <build-dir>]
   fenix cad <model.py|file.step|file.glb> --out <model-dir> [--params '{"arm":170}']
   fenix look <build-dir|model-dir> [--at 1.2,3.4]
   fenix speak <voice/script.json>
@@ -36,7 +43,8 @@ const USAGE = `usage:
   fenix restore <project-dir>
   fenix catalog [--refresh]
   fenix guides
-  fenix previews [<scene kind>]`;
+  fenix previews [<scene kind>]
+  fenix specimen <look> [--out <dir>]`;
 
 function voiceProgress(done: number, total: number): void {
   if (process.env["FENIX_PROGRESS"]) console.log(`@progress ${JSON.stringify({ target: "voice", index: 0, targets: 1, phase: "voice", quality: "raster", done, total })}`);
@@ -50,7 +58,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const { positionals, values } = parseArgs({
     args: [...argv],
     allowPositionals: true,
-    options: { out: { type: "string" }, output: { type: "string" }, lang: { type: "string", default: "it" }, refresh: { type: "boolean", default: false }, matte: { type: "boolean", default: false }, platforms: { type: "string" }, style: { type: "string" }, each: { type: "boolean", default: false }, params: { type: "string" }, quality: { type: "string" }, finish: { type: "string", default: "auto" }, at: { type: "string" }, weigh: { type: "boolean", default: false } },
+    options: { out: { type: "string" }, output: { type: "string" }, lang: { type: "string", default: "it" }, refresh: { type: "boolean", default: false }, matte: { type: "boolean", default: false }, platforms: { type: "string" }, style: { type: "string" }, each: { type: "boolean", default: false }, params: { type: "string" }, quality: { type: "string" }, finish: { type: "string", default: "auto" }, at: { type: "string" }, weigh: { type: "boolean", default: false }, product: { type: "boolean", default: false }, build: { type: "string" } },
   });
   const [command, target] = positionals;
   if (command === "catalog") {
@@ -89,8 +97,25 @@ async function main(argv: readonly string[]): Promise<number> {
         console.log(`    dropped ${item.reason} ${item.start.toFixed(2)}-${item.end.toFixed(2)} s: "${item.text}"`);
       }
       console.log(`  ${result.words} words, ${result.uncertain} uncertain; face in ${result.faces.found}/${result.faces.samples} samples`);
+      for (const item of result.advice.filter((advice) => advice.verdict !== "good")) console.log(`  footage ${item.verdict === "redo" ? "to film again" : "acceptable"}: ${item.id} ${item.value}`);
+      const { before, after } = result.grade;
+      console.log(`  colour: burnt ${(before.blown * 100).toFixed(1)}% -> ${(after.blown * 100).toFixed(1)}%, skin hue ${before.skin_hue?.toFixed(0) ?? "-"} -> ${after.skin_hue?.toFixed(0) ?? "-"}, between cuts ${((after.skin_spread ?? 0) * 100).toFixed(1)}%`);
       if (result.person) console.log("  speaker cut out: input/person.webm (use it as input.person for behind shots)");
       console.log("  edit cut.json and run prepare again to change the cut; read input/transcript.txt to write plan.json");
+      return 0;
+    }
+    case "words": {
+      const { words, corrections } = await rewords(target);
+      console.log(`wrote the words of ${target}: ${words} words, ${corrections} corrected`);
+      return 0;
+    }
+    case "grade": {
+      const { grade, sheet: picture } = await regrade(target);
+      const { before, after } = grade;
+      console.log(`graded ${target}: burnt ${(before.blown * 100).toFixed(1)}% -> ${(after.blown * 100).toFixed(1)}%, skin light ${before.skin_light?.toFixed(0) ?? "-"} -> ${after.skin_light?.toFixed(0) ?? "-"}, skin hue ${before.skin_hue?.toFixed(0) ?? "-"} -> ${after.skin_hue?.toFixed(0) ?? "-"}, between cuts ${((after.skin_spread ?? 0) * 100).toFixed(1)}%`);
+      console.log(`  automatic ${JSON.stringify(grade.auto)}`);
+      console.log(`  adjusted ${JSON.stringify(grade.adjust)}`);
+      console.log(`  look: ${path.relative(process.cwd(), picture)}`);
       return 0;
     }
     case "finish": {
@@ -116,6 +141,17 @@ async function main(argv: readonly string[]): Promise<number> {
     case "restore": {
       const archive = await restoreProject(target, async (plan) => void (await build(plan, path.join(path.dirname(plan), "build"))), archiveProgress);
       console.log(`restored ${archive.files.filter((file) => file.removed).length} files from ${archive.folder}`);
+      return 0;
+    }
+    case "specimen": {
+      const name = LOOK_NAMES.find((item) => item === target);
+      if (!name) {
+        console.error(`unknown look "${target}": use ${LOOK_NAMES.join(", ")}`);
+        return 2;
+      }
+      const made = await specimen(name, values.out);
+      if (!values.out) await buildCatalog();
+      console.log(`specimen ${name}: ${path.relative(process.cwd(), made.sheet)}, ${path.relative(process.cwd(), made.video)}`);
       return 0;
     }
     case "look": {
@@ -167,6 +203,13 @@ async function main(argv: readonly string[]): Promise<number> {
       console.log(`review: score ${result.score}, ${result.issues} issues`);
       return 0;
     }
+    case "verify": {
+      const verdict = await verify(target, values.build ?? null);
+      await writeFile(path.join(path.dirname(path.resolve(target)), "verify.json"), `${JSON.stringify(verdict, null, 1)}\n`);
+      console.log(`verify ${verdict.ok ? "passed" : "failed"}: ${verdict.file}`);
+      for (const item of verdict.checks) console.log(`  ${item.ok ? "ok" : "NO"} ${item.id}: ${item.value} (${item.target})${item.at.length > 0 ? ` at ${item.at.join(", ")} s` : ""}`);
+      return verdict.ok ? 0 : 1;
+    }
     case "export": {
       if (!values.out) {
         console.error(USAGE);
@@ -177,7 +220,7 @@ async function main(argv: readonly string[]): Promise<number> {
         console.error(USAGE);
         return 2;
       }
-      const files = await exportVideo(target, values.out, values.each, choice);
+      const files = await exportVideo(target, values.out, { each: values.each, finish: choice, product: values.product });
       console.log(`exported ${files.length} files`);
       return 0;
     }

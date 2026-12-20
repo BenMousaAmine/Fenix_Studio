@@ -10,7 +10,7 @@ const NOTE = "Generated from kit/catalog/fenix.ts by `fenix guides`. Do not edit
 const INTRO =
   '`scenes` maps an id (lowercase, digits, dashes) to `{ "use": kind, "props": {...}, "cues": {...} }`. Cues are times (one, or a list where marked "list"). Unmarked cues are optional. Keep texts short: the kit scales a scene between 80% and 120% to fit the safe area and refuses it if it does not fit at 80%.';
 const BLANK = "- `blank` (split or full): nothing; no props.";
-const TONES = "Tones everywhere: `plain`, `concept` (teal: the idea), `loss` (red: the problem, the cost), `payoff` (green: the result).";
+const TONES = "Tones everywhere: `plain`, `concept` (the idea; teal unless the look says otherwise), `loss` (the problem, the cost), `payoff` (the result).";
 
 const full = (block: FenixBlock): boolean => sceneKinds.get(block.kind)?.slots.includes("full") ?? false;
 

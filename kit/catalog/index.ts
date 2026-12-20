@@ -3,6 +3,7 @@ import { readFile, stat, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { z } from "zod";
+import { LOOKS } from "../theme/looks/index.ts";
 import { FENIX_BLOCKS, type LocalText } from "./fenix.ts";
 
 const run = promisify(execFile);
@@ -13,13 +14,13 @@ const HYPERFRAMES_FILE = fileURLToPath(new URL("./hyperframes.json", import.meta
 const CATALOG_FILE = fileURLToPath(new URL("./catalog.json", import.meta.url));
 const BIN = fileURLToPath(new URL("../../node_modules/.bin/hyperframes", import.meta.url));
 
-export const CATEGORIES = ["fenix", "3d", "transition", "text", "overlay", "captions", "background", "data", "ui", "effect"] as const;
+export const CATEGORIES = ["look", "fenix", "3d", "transition", "text", "overlay", "captions", "background", "data", "ui", "effect"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface CatalogItem {
   readonly id: string;
   readonly source: "fenix" | "hyperframes";
-  readonly type: "scene" | "block" | "component";
+  readonly type: "look" | "scene" | "block" | "component";
   readonly name: string;
   readonly title: Partial<LocalText> & { readonly en: string };
   readonly description: Partial<LocalText> & { readonly en: string };
@@ -28,6 +29,14 @@ export interface CatalogItem {
   readonly orientation: "vertical" | "horizontal" | "square" | "any";
   readonly duration: number | null;
   readonly preview: { readonly video?: string; readonly poster?: string };
+  readonly look?: CatalogLook;
+}
+
+export interface CatalogLook {
+  readonly home: "dark" | "light";
+  readonly ground: Readonly<Record<"dark" | "light", string>>;
+  readonly accent: Readonly<Record<"dark" | "light", string>>;
+  readonly sheet: string;
 }
 
 const HyperframesItem = z.object({
@@ -103,7 +112,24 @@ export async function buildCatalog(): Promise<CatalogItem[]> {
       };
     }),
   );
+  const looks = Object.values(LOOKS).map(
+    ({ name, title, intent, home, palettes }): CatalogItem => ({
+      id: `look/${name}`,
+      source: "fenix",
+      type: "look",
+      name,
+      title,
+      description: intent,
+      tags: ["look", home],
+      categories: ["look"],
+      orientation: "vertical",
+      duration: null,
+      preview: { video: `fenix:look-${name}.mp4`, poster: `fenix:look-${name}-poster.jpg` },
+      look: { home, ground: { dark: palettes.dark.ground, light: palettes.light.ground }, accent: { dark: palettes.dark.concept, light: palettes.light.concept }, sheet: `fenix:look-${name}.jpg` },
+    }),
+  );
   const items: CatalogItem[] = [
+    ...looks,
     ...fenix,
     ...hyperframes.map(
       (item): CatalogItem => ({
