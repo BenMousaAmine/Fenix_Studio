@@ -2,19 +2,19 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Box, Clapperboard } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { FilmGuide } from "@/components/film-guide";
+import { useRoomLight } from "@/components/studio/light";
+import { EmptyStrip } from "@/components/studio/strip";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FileUpload } from "@/components/ui/file-upload";
 import { Input } from "@/components/ui/input";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/client";
 import { format } from "@/lib/i18n/messages";
 import { DURATIONS, SPOKEN, type ProjectKind, type Spoken } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 function send(url: string, file: File, onProgress: (progress: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -43,6 +43,7 @@ export function NewProjectForm() {
   const [submitting, setSubmitting] = useState(false);
 
   const generated = kind === "3d";
+  useRoomLight(null, true);
 
   const upload = async (file: File, onProgress: (progress: number) => void): Promise<void> => {
     setUploaded(false);
@@ -99,72 +100,73 @@ export function NewProjectForm() {
     router.push(`/projects/${id}`);
   };
 
-  const choices = [
-    { value: "footage", icon: Clapperboard, title: t.newVideo.footage, hint: t.newVideo.footageHint },
-    { value: "3d", icon: Box, title: t.newVideo.generated, hint: t.newVideo.generatedHint },
-  ] as const;
+  const blocked = !title.trim() || (generated ? !brief.trim() : !uploaded);
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
-      <div role="radiogroup" aria-label={t.newVideo.title} className="grid gap-3 sm:grid-cols-2">
-        {choices.map(({ value, icon: Icon, title: name, hint }) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={kind === value}
-            onClick={() => setKind(value)}
-            className={cn(
-              "flex items-start gap-3 rounded-2xl border bg-card p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
-              kind === value ? "border-primary" : "border-border hover:border-foreground/25",
+    <>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-8 [scrollbar-width:thin] lg:px-14">
+        <form onSubmit={submit} className="m-auto flex w-full max-w-4xl flex-col gap-7">
+          <h1 className="sr-only">{t.newVideo.title}</h1>
+          <div className="flex flex-col gap-2.5">
+            <SegmentedControl<ProjectKind> aria-label={t.newVideo.title} value={kind} onValueChange={setKind} material="liquid">
+              <SegmentedControlItem value="footage">{t.newVideo.footage}</SegmentedControlItem>
+              <SegmentedControlItem value="3d">{t.newVideo.generated}</SegmentedControlItem>
+            </SegmentedControl>
+            <p className="text-footnote text-foreground/75">{generated ? t.newVideo.generatedHint : t.newVideo.footageHint}</p>
+          </div>
+          <label className="flex flex-col gap-3">
+            <span className="text-body-lg text-foreground/75">{generated ? t.newVideo.idea : t.newVideo.brief}</span>
+            <textarea
+              id="brief"
+              rows={2}
+              value={brief}
+              required={generated}
+              placeholder={generated ? t.newVideo.ideaPlaceholder : t.newVideo.briefPlaceholder}
+              onChange={(event) => setBrief(event.target.value)}
+              className="max-h-[34dvh] w-full resize-none bg-transparent text-[clamp(1.6rem,3vw,2.6rem)] leading-[1.12] font-semibold tracking-[-0.03em] caret-primary outline-none [field-sizing:content] placeholder:text-foreground/30"
+            />
+          </label>
+          {!generated && (
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <FileUpload accept={["video/*", ".mov", ".mp4", ".m4v"]} multiple={false} maxFiles={1} upload={upload} label={t.newVideo.drop} dropLabel={t.newVideo.dropping} browse={null} hint={t.newVideo.hint} />
+              <FilmGuide />
+            </div>
+          )}
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-5 border-t border-foreground/12 pt-6">
+            <Field className="min-w-56 flex-1">
+              <FieldLabel htmlFor="title">{t.newVideo.videoTitle}</FieldLabel>
+              <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required className="bg-background/40" />
+            </Field>
+            {generated && (
+              <Field className="w-fit">
+                <FieldLabel>{t.newVideo.duration}</FieldLabel>
+                <SegmentedControl<number> aria-label={t.newVideo.duration} value={duration} onValueChange={setDuration} material="liquid">
+                  {DURATIONS.map((seconds) => (
+                    <SegmentedControlItem key={seconds} value={seconds}>
+                      {format(t.newVideo.seconds, { n: seconds })}
+                    </SegmentedControlItem>
+                  ))}
+                </SegmentedControl>
+              </Field>
             )}
-          >
-            <Icon className={cn("mt-0.5 size-5 shrink-0", kind === value ? "text-primary" : "text-muted-foreground")} />
-            <span className="flex flex-col gap-0.5">
-              <span className="text-body-sm font-semibold">{name}</span>
-              <span className="text-caption text-muted-foreground">{hint}</span>
-            </span>
-          </button>
-        ))}
+            <Field className="w-fit">
+              <FieldLabel>{generated ? t.newVideo.written : t.newVideo.spoken}</FieldLabel>
+              <SegmentedControl<Spoken> aria-label={generated ? t.newVideo.written : t.newVideo.spoken} value={language} onValueChange={setLanguage} material="liquid">
+                {SPOKEN.map((code) => (
+                  <SegmentedControlItem key={code} value={code}>
+                    {t.spokenLanguages[code]}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </Field>
+            <Button type="submit" size="lg" disabled={blocked} loading={submitting} className="ml-auto">
+              {t.newVideo.start}
+              <ArrowRight />
+            </Button>
+          </div>
+        </form>
       </div>
-      {!generated && <FileUpload accept={["video/*", ".mov", ".mp4", ".m4v"]} multiple={false} maxFiles={1} upload={upload} label={t.newVideo.drop} dropLabel={t.newVideo.dropping} browse={null} hint={t.newVideo.hint} />}
-      {!generated && <FilmGuide />}
-      <Field>
-        <FieldLabel htmlFor="title">{t.newVideo.videoTitle}</FieldLabel>
-        <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required />
-      </Field>
-      <Field>
-        <FieldLabel htmlFor="brief">{generated ? t.newVideo.idea : t.newVideo.brief}</FieldLabel>
-        <Textarea id="brief" rows={4} value={brief} placeholder={generated ? t.newVideo.ideaPlaceholder : t.newVideo.briefPlaceholder} onChange={(event) => setBrief(event.target.value)} required={generated} />
-      </Field>
-      {generated && (
-        <Field>
-          <FieldLabel>{t.newVideo.duration}</FieldLabel>
-          <SegmentedControl<number> value={duration} onValueChange={setDuration} material="liquid" className="w-fit">
-            {DURATIONS.map((seconds) => (
-              <SegmentedControlItem key={seconds} value={seconds}>
-                {format(t.newVideo.seconds, { n: seconds })}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </Field>
-      )}
-      <Field>
-        <FieldLabel>{generated ? t.newVideo.written : t.newVideo.spoken}</FieldLabel>
-        <SegmentedControl<Spoken> value={language} onValueChange={setLanguage} material="liquid" className="w-fit">
-          {SPOKEN.map((code) => (
-            <SegmentedControlItem key={code} value={code}>
-              {t.spokenLanguages[code]}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </Field>
-      <div className="flex justify-end">
-        <Button type="submit" size="lg" disabled={!title.trim() || (generated ? !brief.trim() : !uploaded)} loading={submitting}>
-          {t.newVideo.start}
-          <ArrowRight />
-        </Button>
-      </div>
-    </form>
+      <EmptyStrip duration={generated ? duration : 15} label={t.player.timeline} row={t.montage.tracks.shots} />
+    </>
   );
 }

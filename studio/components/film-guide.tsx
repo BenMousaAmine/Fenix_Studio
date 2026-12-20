@@ -82,17 +82,17 @@ const DRAWINGS: readonly { readonly id: "camera" | "distance" | "height" | "ligh
 export function FilmGuide() {
   const { t } = useI18n();
   return (
-    <details className="rounded-2xl border border-border bg-card p-4">
+    <details data-material="frosted-regular" className="rounded-2xl p-4">
       <summary className="cursor-pointer rounded-sm text-body-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{t.filming.title}</summary>
-      <ol className="grid gap-4 pt-4 sm:grid-cols-2">
+      <ol className="grid gap-4 pt-4">
         {DRAWINGS.map(({ id, drawing }) => (
           <li key={id} className="flex gap-3">
-            <svg viewBox="0 0 160 90" aria-hidden="true" className="h-16 w-28 shrink-0 rounded-lg bg-muted text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 160 90" aria-hidden="true" className="h-16 w-28 shrink-0 rounded-lg bg-background/50 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               {drawing}
             </svg>
             <span className="flex flex-col gap-0.5">
-              <span className="text-caption font-medium">{t.filming.rules[id].name}</span>
-              <span className="text-caption text-muted-foreground">{t.filming.rules[id].text}</span>
+              <span className="text-footnote font-medium">{t.filming.rules[id].name}</span>
+              <span className="text-footnote text-muted-foreground">{t.filming.rules[id].text}</span>
             </span>
           </li>
         ))}

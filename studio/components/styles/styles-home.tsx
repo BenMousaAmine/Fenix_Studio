@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Palette } from "lucide-react";
+import { useRoomLight } from "@/components/studio/light";
+import { Heading, Panel, Stage } from "@/components/studio/parts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FileUpload } from "@/components/ui/file-upload";
@@ -25,6 +26,42 @@ function send(url: string, file: File, locale: string, onProgress: (progress: nu
     request.onerror = () => reject(new Error("network error"));
     request.send(file);
   });
+}
+
+const TONES = { ready: "success", failed: "danger", draft: "info", studying: "info", analyzing: "info" } as const;
+
+function Poster({ style }: { style: StyleState }) {
+  const { t } = useI18n();
+  const { metrics } = style;
+  return (
+    <Link
+      href={`/styles/${style.id}`}
+      className="group flex min-h-72 flex-col overflow-hidden rounded-[1.75rem] ring-1 ring-white/15 outline-none transition-shadow duration-300 hover:ring-2 hover:ring-primary focus-visible:ring-3 focus-visible:ring-ring"
+    >
+      <span className="relative min-h-44 w-full flex-1 overflow-hidden bg-fenix-black">
+        {style.sheet && <img src={`/api/styles/${style.id}/files/sheet.jpg`} alt="" className="absolute inset-0 size-full object-cover object-top" />}
+        <span className="absolute top-3 left-3">
+          <Badge variant={TONES[style.status]} dot>
+            {t.styles.status[style.status]}
+          </Badge>
+        </span>
+      </span>
+      <span className="flex h-2.5 w-full">
+        {(metrics?.palette ?? []).map((color) => (
+          <span key={color.hex} className="h-full" style={{ background: color.hex, flexGrow: color.share }} />
+        ))}
+      </span>
+      <span className="flex w-full items-end justify-between gap-6 bg-card px-5 py-4">
+        <span className="min-w-0 truncate text-title">{style.card?.name || style.title}</span>
+        {metrics && (
+          <span className="shrink-0 text-right">
+            <span className="block font-mono text-title-sm tabular-nums">{metrics.shot.average.toFixed(2)} s</span>
+            <span className="text-footnote text-muted-foreground">{t.styles.average}</span>
+          </span>
+        )}
+      </span>
+    </Link>
+  );
 }
 
 export function StylesHome({ styles, taste }: { styles: readonly StyleState[]; taste: string }) {
@@ -49,51 +86,36 @@ export function StylesHome({ styles, taste }: { styles: readonly StyleState[]; t
     else toast.error(await response.text());
   };
 
+  useRoomLight(null, true);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="flex flex-col gap-6">
+    <Stage
+      right={
+        <Panel label={t.styles.taste} side="right" className="flex flex-col gap-3">
+          <Heading>{t.styles.taste}</Heading>
+          <p className="text-footnote leading-relaxed text-muted-foreground">{t.styles.tasteHint}</p>
+          <Textarea rows={12} value={text} onChange={(event) => setText(event.target.value)} aria-label={t.styles.taste} className="min-h-48 flex-1 resize-none bg-background/40 text-footnote leading-relaxed" />
+          <Button size="sm" className="w-fit" onClick={() => void save()} loading={saving}>
+            {t.styles.save}
+          </Button>
+        </Panel>
+      }
+    >
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-5 overflow-y-auto px-2 pt-1 pb-3 [scrollbar-width:none]">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-title">{t.styles.title}</h1>
+          <p className="max-w-3xl text-footnote leading-relaxed text-foreground/75">{t.styles.subtitle}</p>
+        </div>
+        {styles.length === 0 && <p className="text-body text-foreground/80">{t.styles.empty}</p>}
+        <ul className="grid flex-1 auto-rows-[minmax(18rem,1fr)] gap-3 sm:grid-cols-2">
+          {styles.map((style) => (
+            <li key={style.id} className="grid">
+              <Poster style={style} />
+            </li>
+          ))}
+        </ul>
         <FileUpload accept={["video/*", ".mov", ".mp4"]} multiple={false} maxFiles={1} upload={upload} label={t.styles.upload} dropLabel={t.newVideo.dropping} browse={null} hint={t.styles.uploadHint} />
-        {styles.length === 0 ? (
-          <p className="text-body-sm text-muted-foreground">{t.styles.empty}</p>
-        ) : (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {styles.map((style) => (
-              <li key={style.id}>
-                <Link href={`/styles/${style.id}`} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:shadow-md">
-                  <div className="relative h-36 overflow-hidden bg-black">
-                    {style.sheet && <img src={`/api/styles/${style.id}/files/sheet.jpg`} alt="" className="absolute inset-0 size-full object-cover object-top" />}
-                    <div className="absolute top-2 left-2">
-                      <Badge appearance="glass" variant={style.status === "ready" ? "success" : style.status === "failed" ? "danger" : "info"} dot>
-                        {t.styles.status[style.status]}
-                      </Badge>
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-2 p-3">
-                    <span className="truncate text-body-sm font-medium">{style.card?.name || style.title}</span>
-                    <div className="flex items-center gap-1">
-                      {(style.metrics?.palette ?? []).slice(0, 6).map((color) => (
-                        <i key={color.hex} className="size-4 rounded-full border border-white/20" style={{ background: color.hex }} />
-                      ))}
-                      {style.metrics && <span className="ml-auto font-mono text-caption text-muted-foreground">{style.metrics.shot.average.toFixed(2)} s</span>}
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
-      <aside className="flex h-fit flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-        <h2 className="flex items-center gap-2 text-body-sm font-semibold">
-          <Palette className="size-4 text-primary" />
-          {t.styles.taste}
-        </h2>
-        <p className="text-caption text-muted-foreground">{t.styles.tasteHint}</p>
-        <Textarea rows={10} value={text} onChange={(event) => setText(event.target.value)} className="font-mono text-caption" />
-        <Button size="sm" className="w-fit" onClick={() => void save()} loading={saving}>
-          {t.styles.save}
-        </Button>
-      </aside>
-    </div>
+    </Stage>
   );
 }
