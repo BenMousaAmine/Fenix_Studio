@@ -14,7 +14,7 @@ No camera? It makes the whole video in 3D.
 
 <img src="docs/media/hero.webp" alt="Left: a raw take with silences and a false start marked in red. Center: the same take edited, with captions and graphics. Right: a 3D video of a drone coming apart." width="900">
 
-[Try it](#try-it) · [Your own footage](#edit-your-own-footage) · [3D videos](#no-footage-go-3d) · [Studio](#studio) · [Contribute](#contributing)
+[Try it](#try-it) · [Install Studio](#install-it) · [Make a video](#make-your-first-video) · [Terminal](#edit-your-own-footage-from-the-terminal) · [Contribute](#contributing)
 
 </div>
 
@@ -41,20 +41,144 @@ gamble. Here Claude writes **one JSON file, the plan**, and the kit does the res
 
 ## Try it
 
-You need [Node.js 24+](https://nodejs.org) and [FFmpeg](https://ffmpeg.org).
+Two examples, no account and no Python. You need [Node.js 24+](https://nodejs.org) and [FFmpeg](https://ffmpeg.org).
 
 ```sh
 git clone https://github.com/BenMousaAmine/Fenix_Studio.git
 cd Fenix_Studio
 npm install
+npx hyperframes browser ensure
 
 npm run fenix -- build examples/talking-head/plan.json
 npm run fenix -- render examples/talking-head/build --output talking-head.mp4
 ```
 
-Now open `examples/talking-head/plan.json`, change a title, and build again.
+`browser ensure` finds or downloads the Chrome that draws the frames. Now open `examples/talking-head/plan.json`, change a
+title, and build again.
 
-## Edit your own footage
+## Studio
+
+Studio is a web app that runs on your computer, in English, Italian and French.
+
+<img src="docs/media/studio.webp" alt="Studio editing a 3D video of a hammer drill: the director's work on the left, the video in the center, the choice behind each shot on the right, the timeline with real frames below" width="900">
+
+Describe the video and a small crew gets to work: a writer, a director, a 3D modeller, a director of photography and a
+critic who watches the result and sends it back if it is not good enough. You talk to them in chat, comment on a frame,
+and export for Reels, TikTok and Shorts.
+
+### Install it
+
+You need a Mac with Apple Silicon and [Homebrew](https://brew.sh). Do [Try it](#try-it) first, then:
+
+**1. Claude Code.** The crew runs on it. [Install it](https://claude.com/claude-code), run `claude` once and sign in.
+
+**2. The tools for every video.**
+
+```sh
+brew install ffmpeg uv
+uv venv --python 3.12 ~/.venvs/media
+uv pip install --python ~/.venvs/media numpy==2.5.5 opencv-python==5.1.0.95
+```
+
+**3. The tools for what you want to make.**
+
+<details>
+<summary><b>Videos from your own recordings</b>: transcription, 2.6 GB</summary>
+
+```sh
+uv venv --python 3.12 ~/.venvs/mlxw
+uv pip install --python ~/.venvs/mlxw mlx-whisper==0.4.3
+uvx --from huggingface_hub hf download mlx-community/whisper-large-v3-turbo --local-dir ~/.cache/mlxw-turbo
+```
+
+</details>
+
+<details>
+<summary><b>3D videos</b>: models written as code, 0.5 GB</summary>
+
+```sh
+uv venv --python 3.13 ~/.venvs/fenix-cad
+uv pip install --python ~/.venvs/fenix-cad build123d==0.15.0 pillow==13.0.0
+```
+
+For the most realistic export, also install Blender: `brew install --cask blender`. Without it, Studio exports with
+Three.js.
+
+</details>
+
+<details>
+<summary><b>A generated voice</b>: made on your Mac, 3.5 GB</summary>
+
+It also needs the transcription tools above, to place each word in time.
+
+```sh
+uv venv --python 3.13 ~/.venvs/fenix-voice
+uv pip install --python ~/.venvs/fenix-voice mlx-audio==0.6.12
+uvx --from huggingface_hub hf download mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit --local-dir ~/.cache/fenix-voice/qwen3-tts-1.7b-custom
+```
+
+</details>
+
+<details>
+<summary><b>Graphics behind you</b>: cuts you out of the background, 1.1 GB plus a model at first use</summary>
+
+```sh
+uv venv --python 3.11 ~/.venvs/fenix-matte
+uv pip install --python ~/.venvs/fenix-matte torch==2.14.1 torchvision==0.29.1 transformers==5.19.0 timm==1.0.30 einops==0.8.2 kornia==0.8.3 opencv-python-headless==5.0.0.93
+```
+
+</details>
+
+**4. Sounds.** Their licence does not allow sharing them here. See [Music and sound effects](#sounds). Until you add them,
+ask the crew for a video without music and sounds.
+
+**5. Start it.**
+
+```sh
+cd studio
+npm install
+npm run dev
+```
+
+Open http://localhost:3200.
+
+### Make your first video
+
+Press **New video** and choose how to start.
+
+| | I have a video | All in 3D |
+|---|---|---|
+| **You give** | A vertical recording of you talking, and what it is about | An idea and a length, from 10 to 30 seconds |
+| **You get** | Your take, cut and edited with graphics | A video made from zero |
+| **First step** | Cut | Scenario |
+
+Then follow the steps at the top of the window:
+
+1. **Cut** (recordings only). Read the transcript and click the words you do not want. If some words are wrong, correct them
+   or paste your script. Press *Apply the cut*.
+2. **Scenario.** The writer proposes the story, second by second. Answer in chat and choose a look. For 3D videos you can
+   also add a voice, yours or a generated one. Then press *Confirm and create the video*. To skip the discussion, press
+   *Do it all yourself*.
+3. **Edit.** The director builds the video, looks at its own frames and fixes them. Click a shot to see why it is there and
+   what else you could use. Ask for changes in chat: "faster at the start", "another ending".
+4. **Review.** *Analyze* gives a score and a list of defects, each with a *Fix* button when the director can fix it. Pause
+   where something is wrong, write a comment, then press *Apply the comments*.
+5. **Export.** One file for every platform, or one for each. Every file is checked before you get it.
+
+Two more pages help: **Explore** shows every scene you can ask for, and **Styles** studies a reel you like and lets you apply
+its style to your videos.
+
+### Good to know
+
+- **A good take matters most.** Film 1 to 1.5 metres away, with the back camera and light from the side. Studio tells you
+  what to film again.
+- **The crew uses your Claude plan.** Two 15-second 3D videos took the crew 8 and 35 minutes. Claude Code valued
+  them at $2 and $11 of API use.
+- **Keep Studio on your computer.** It has no login. Anyone who can open its address can see your videos and use your Claude
+  account, so do not put it on a public server.
+- **Your files stay in `projects/`.** Recordings and finished videos are on your disk and git ignores them.
+
+## Edit your own footage from the terminal
 
 ```sh
 npm run fenix -- prepare my-video.mov --out projects/my-video --lang en
@@ -79,11 +203,11 @@ Then you, or Claude, choose the shots:
 | **Graphics full screen** | Chapters, comparisons, big statements |
 | **You in front of a 3D title** | The line people should remember |
 
-Transcription uses MLX, so this step needs a Mac with Apple Silicon and the [Python tools](#python-tools).
+Transcription uses MLX, so this step needs a Mac with Apple Silicon and the [tools for recordings](#install-it).
 
 ![Frames of the talking-head example](examples/talking-head/preview.jpg)
 
-## No footage? Go 3D
+## 3D videos from the terminal
 
 Describe a product and see it open up, piece by piece, with close-ups and labels. Models are written as code or imported
 from STEP and GLB files. Three.js draws the preview, Blender can render the final version from the same plan.
@@ -92,25 +216,6 @@ from STEP and GLB files. Three.js draws the preview, Blender can render the fina
 npm run fenix -- build examples/drone/plan.json
 npm run fenix -- render examples/drone/build --output drone.mp4
 ```
-
-## Studio
-
-Prefer a window to a terminal? Studio is a local web app, in English, Italian and French.
-
-<img src="docs/media/studio.webp" alt="Studio editing a 3D video of a hammer drill: the director's work on the left, the video in the center, the choice behind each shot on the right, the timeline with real frames below" width="900">
-
-Describe the video and a small crew gets to work: a writer, a director, a 3D modeller, a director of photography and a
-critic who watches the result and sends it back if it is not good enough. You talk to them in chat, comment on a frame,
-and export for Reels, TikTok and Shorts.
-
-```sh
-cd studio
-npm install
-npm run dev
-```
-
-Open http://localhost:3200. The crew runs on [Claude Code](https://claude.com/claude-code), which must be installed and
-signed in.
 
 ## How it works
 
@@ -145,26 +250,26 @@ Run them with `npm run fenix -- <command>`.
 </details>
 
 <details>
-<summary><b id="python-tools">Python tools</b></summary>
+<summary><b id="python-tools">Where the Python tools live</b></summary>
 
-The examples need no Python. The other tools each use their own virtual environment, so you install only what you need.
+[Install it](#install-it) puts everything in the default places. To use other folders, set these variables.
 
-| Used for | Packages | Default path | Variable |
-|---|---|---|---|
-| Faces, HDR, `look`, `measure`, `check` | `numpy`, `opencv-python` | `~/.venvs/media` | `FENIX_PYTHON_MEDIA` |
-| Transcription | `mlx-whisper` | `~/.venvs/mlxw` | `FENIX_PYTHON_WHISPER` |
-| Speaker cutout | `torch`, `torchvision`, `transformers`, `timm`, `einops`, `kornia`, `opencv-python-headless` | `~/.venvs/fenix-matte` | `FENIX_PYTHON_MATTE` |
-| 3D models | `build123d`, `pillow` | `~/.venvs/fenix-cad` | `FENIX_PYTHON_CAD` |
-| Generated voices | `mlx-audio` | `~/.venvs/fenix-voice` | `FENIX_PYTHON_VOICE` |
+| Used for | Default path | Variable |
+|---|---|---|
+| Faces, HDR, colour, `look`, `measure` | `~/.venvs/media` | `FENIX_PYTHON_MEDIA` |
+| Transcription | `~/.venvs/mlxw` | `FENIX_PYTHON_WHISPER` |
+| Speaker cutout | `~/.venvs/fenix-matte` | `FENIX_PYTHON_MATTE` |
+| 3D models | `~/.venvs/fenix-cad` | `FENIX_PYTHON_CAD` |
+| Generated voices | `~/.venvs/fenix-voice` | `FENIX_PYTHON_VOICE` |
+| Transcription model | `~/.cache/mlxw-turbo` | `FENIX_WHISPER_MODEL` |
+| Voice model | `~/.cache/fenix-voice/qwen3-tts-1.7b-custom` | `FENIX_VOICE_MODEL` |
 
-Each variable points to the Python executable of the environment. Transcription and voices also need their model on disk:
-`FENIX_WHISPER_MODEL` (default `~/.cache/mlxw-turbo`) and `FENIX_VOICE_MODEL` (default
-`~/.cache/fenix-voice/qwen3-tts-1.7b-custom`).
+The variables that start with `FENIX_PYTHON` point to the Python executable of the environment.
 
 </details>
 
 <details>
-<summary><b>Music and sound effects</b></summary>
+<summary><b id="sounds">Music and sound effects</b></summary>
 
 The audio files are not in this repository, because their licence does not allow sharing them.
 `library/music/manifest.json` and `library/sfx/manifest.json` list each file with its source on Mixkit: download them into
