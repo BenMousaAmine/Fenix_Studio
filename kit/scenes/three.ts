@@ -1,3 +1,5 @@
+import type { Rigs } from "../theme/rigs.ts";
+import type { Surface, Theme } from "../theme/theme.ts";
 import type { SceneContext } from "./types.ts";
 
 const ADDONS = [
@@ -42,61 +44,12 @@ window.THREE_ADDONS = { RoomEnvironment, RoundedBoxGeometry, EffectComposer, SSA
 window.dispatchEvent(new Event("fenix-three"));
 </script>`;
 
-export interface Light {
-  readonly color: string;
-  readonly intensity: number;
-  readonly size: readonly [number, number];
-  readonly at: readonly [number, number, number];
-}
-
-export interface Rig {
-  readonly environment: number;
-  readonly world: number;
-  readonly areas: readonly Light[];
-  readonly sun: { readonly color: string; readonly intensity: number; readonly at: readonly [number, number, number] };
-}
-
-export const RIGS: Readonly<Record<"base" | "dark" | "light", Rig>> = {
-  base: {
-    environment: 0.4,
-    world: 0.32,
-    areas: [
-      { color: "#fff1e0", intensity: 3.5, size: [1.2, 1.2], at: [-1.1, 1.6, 1.4] },
-      { color: "#9fd4ff", intensity: 6, size: [0.6, 1.4], at: [1.5, 0.9, -1.3] },
-      { color: "#ffffff", intensity: 1.8, size: [1.6, 1.0], at: [1.6, 0.3, 1.2] },
-    ],
-    sun: { color: "#fff4e6", intensity: 2.2, at: [-0.7, 2.2, 1.0] },
-  },
-  dark: {
-    environment: 0.5,
-    world: 0.36,
-    areas: [
-      { color: "#fff1e0", intensity: 3.5, size: [1.2, 1.2], at: [-1.1, 1.6, 1.4] },
-      { color: "#9fd4ff", intensity: 16, size: [0.5, 1.6], at: [1.6, 0.8, -1.2] },
-      { color: "#cfe4ff", intensity: 12, size: [0.5, 1.6], at: [-1.6, 0.7, -1.2] },
-      { color: "#ffffff", intensity: 9, size: [2.0, 0.5], at: [0, 1.7, -1.5] },
-      { color: "#ffffff", intensity: 2.2, size: [1.6, 1.0], at: [1.6, 0.3, 1.2] },
-    ],
-    sun: { color: "#fff4e6", intensity: 2.2, at: [-0.7, 2.2, 1.0] },
-  },
-  light: {
-    environment: 0.6,
-    world: 0.5,
-    areas: [
-      { color: "#fff6ec", intensity: 4, size: [1.4, 1.4], at: [-1.1, 1.6, 1.4] },
-      { color: "#eef4ff", intensity: 6, size: [0.6, 1.4], at: [1.5, 0.9, -1.3] },
-      { color: "#ffffff", intensity: 3, size: [1.6, 1.2], at: [1.6, 0.4, 1.2] },
-    ],
-    sun: { color: "#fffaf3", intensity: 2.2, at: [-0.7, 2.2, 1.0] },
-  },
-};
-
 export const ENVIRONMENT = 1;
 
 export const RIM = { color: "#eaf3ff", intensity: 14 } as const;
 
-const HELPERS = `
-const RIGS = ${JSON.stringify(RIGS)};
+const helpers = (rigs: Rigs): string => `
+const RIGS = ${JSON.stringify(rigs)};
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const span = (t, at, length) => clamp((t - at) / length);
 const outBack = (x) => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
@@ -213,6 +166,10 @@ const roundRect = (g, x, y, w, h, r) => {
 };
 `;
 
+export function surface(theme: Theme, given: Surface): string {
+  return Object.entries(theme.stage.surface ?? given).map(([key, value]) => `${key}: ${value}`).join(", ");
+}
+
 export interface View {
   readonly left: number;
   readonly top: number;
@@ -224,7 +181,7 @@ export function threeScript(ctx: SceneContext, canvasId: string, setup: string, 
   return `(() => {
 const START = ${ctx.start};
 const LENGTH = ${ctx.duration};
-${HELPERS}
+${helpers(ctx.theme.stage.rigs)}
 const ready = new Promise((resolve, reject) => {
   const go = async () => {
     try {

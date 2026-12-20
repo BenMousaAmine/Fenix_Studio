@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
-import { animator, BASE_CSS, cameraTimes, CHROME, cue, cueList, fitFont, framed, tooMany, TYPE } from "./kit.ts";
-import { threeScript } from "./three.ts";
+import { animator, BASE_CSS, cameraTimes, caps, cased, CHROME, cue, cueList, fitFont, framed, heavy, strong, tooMany, TYPE } from "./kit.ts";
+import { surface, threeScript } from "./three.ts";
 import { defineScene, type SceneContext } from "./types.ts";
 
 const text = z.string().min(1);
@@ -38,13 +38,13 @@ function renderObject(look: Look, ctx: SceneContext, slot: Slot) {
   const { picture, safe } = ctx;
   const across = full ? safe.right - safe.left : WIDTH;
   const small = full ? 48 : TYPE.body;
-  const labelSize = look.label ? Math.max(small, fitFont(look.label, across - (full ? 0 : 40), full ? 110 : 62, 0.64)) : 0;
+  const labelSize = look.label ? Math.max(small, fitFont(cased(theme, look.label, false), across - (full ? 0 : 40), Math.round((full ? 110 : 62) * Math.min(1.3, theme.set.scale)), 0.64, theme.set.display)) : 0;
   const rise = full ? 34 : 0;
   const heading = full && labelled ? rise + Math.round(labelSize * 1.1) + (look.sublabel ? Math.round(small * 1.25) + 12 : 0) + 30 : 0;
   const tall = picture.bottom - picture.top - heading;
   const view = full ? { left: picture.left, top: picture.top + heading + Math.round(tall * (look.shape === "phone" ? 0.13 : 0.05)), width: picture.right - picture.left, height: tall } : null;
   const views = look.shots ? cameraTimes(look.shots.length, cueList(ctx, "camera")).map((at, i) => ({ at, close: look.shots![i]!.frame === "part" })) : [{ at: 0, close: false }];
-  const tl = animator();
+  const tl = animator(theme.motion);
   if (look.label) tl.fromTo(`#${id}-l`, { y: -30, opacity: 0 }, { y: 0, opacity: 1 }, enter + 0.35, 0.3, "power3.out");
   if (look.sublabel) tl.fromTo(`#${id}-u`, { y: -24, opacity: 0 }, { y: 0, opacity: 1 }, enter + 0.5, 0.3, "power3.out");
   const params = {
@@ -61,7 +61,7 @@ function renderObject(look: Look, ctx: SceneContext, slot: Slot) {
     body: theme.type.body,
     ink: theme.palette.ink,
     screen: theme.mode === "light" ? { top: "#ffffff", row: "rgba(20,24,32,0.07)", clock: "rgba(20,24,32,0.8)" } : { top: "#0d1626", row: "rgba(255,255,255,0.10)", clock: "rgba(255,255,255,0.85)" },
-    plinth: theme.name === "neutral" ? "#141922" : theme.palette.surface,
+    plinth: theme.stage.plinth,
   };
   const setup = `
 const P = ${JSON.stringify(params)};
@@ -87,7 +87,7 @@ if (phone) {
   screen.position.z = 0.0712;
   group.add(body, screen);
 } else {
-  const material = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(P.color), metalness: 0.35, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.1 });
+  const material = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(P.color), ${surface(theme, { metalness: 0.35, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.1 })} });
   const geometry =
     P.shape === "orb" ? new THREE.SphereGeometry(0.95, 96, 64)
     : P.shape === "ring" ? new THREE.TorusGeometry(0.78, 0.3, 64, 180)
@@ -171,8 +171,8 @@ return (t) => {
   const css = `${BASE_CSS}
 .o3-c{position:absolute;left:0;top:${full ? 0 : labelArea}px;width:${full ? ctx.width : WIDTH}px;height:${full ? ctx.height : canvas}px}
 .o3-h{position:absolute;left:${safe.left}px;top:${picture.top}px;width:${across}px;height:${heading}px}
-.o3-l{position:absolute;left:0;width:${across}px;text-align:center;font-weight:800;line-height:1.05;font-family:"${theme.type.display}";color:${theme.palette.ink}}
-.o3-u{position:absolute;left:0;width:${across}px;text-align:center;font:600 ${small}px/1.25 "${theme.type.body}";color:${theme.palette.muted}}`;
+.o3-l{position:absolute;left:0;width:${across}px;text-align:center;font-weight:${heavy(theme, 800)};line-height:1.05;${caps(theme, false)}${theme.set.tracking ? `letter-spacing:${theme.set.tracking};` : ""}font-family:"${theme.type.display}";color:${theme.palette.ink}}
+.o3-u{position:absolute;left:0;width:${across}px;text-align:center;font:${strong(theme, 600)} ${small}px/1.25 "${theme.type.body}";${theme.set.body ? "text-wrap:balance;" : ""}color:${theme.palette.muted}}`;
   const html = full
     ? `<div id="${id}-s"><canvas class="o3-c" id="${id}-c" width="${ctx.width}" height="${ctx.height}" ${CHROME}></canvas><div class="o3-h">${labels}</div></div>`
     : `<div id="${id}-s">${framed(ctx, `<canvas class="o3-c" id="${id}-c" width="${WIDTH}" height="${canvas}"></canvas>${labels}`)}</div>`;

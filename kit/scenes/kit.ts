@@ -1,7 +1,7 @@
-import type { Area } from "../compile/safe.ts";
 import { escapeHtml } from "../compile/html.ts";
 import type { Tone } from "../plan/schema.ts";
-import type { Theme } from "../theme/theme.ts";
+import { neutral } from "../theme/neutral.ts";
+import type { Advances, Motion, Theme } from "../theme/theme.ts";
 import type { SceneContext } from "./types.ts";
 
 export type Vars = Readonly<Record<string, string | number | boolean>>;
@@ -17,24 +17,63 @@ function t6(value: number): number {
   return Math.round(value * 1e6) / 1e6;
 }
 
-export function animator(): Animator {
+const ENTRY = new Set(["x", "y", "scale", "rotation", "filter", "opacity", "autoAlpha"]);
+const FAR = 150;
+
+const num = (value: string | number | boolean | undefined, fallback: number): number => (typeof value === "number" ? value : fallback);
+
+function eased(motion: Motion, ease: string): string {
+  return motion.ease[ease] ?? motion.ease[ease.replace(/\(.*$/, "")] ?? ease;
+}
+
+interface Entry {
+  readonly from: Vars;
+  readonly to: Vars;
+  readonly tempo: number;
+  readonly ease: string;
+}
+
+function arrival(motion: Motion, from: Vars, to: Vars, ease: string): Entry {
+  const plain = { from, to, tempo: 1, ease: eased(motion, ease) };
+  const key = "autoAlpha" in from ? "autoAlpha" : "opacity";
+  const keys = [...Object.keys(from), ...Object.keys(to)];
+  const enters = from[key] === 0 && num(to[key], 0) > 0;
+  const leaves = num(from[key], 0) > 0 && to[key] === 0;
+  if (motion.arrive === "rise" || !(enters || leaves) || !keys.every((name) => ENTRY.has(name)) || keys.every((name) => name === key)) return plain;
+  const { filter: _from, ...start } = from;
+  const { filter: _to, ...end } = to;
+  if (leaves) return { ...plain, from: start, to: end };
+  const far = Math.abs(num(from["y"], 0) - num(to["y"], 0)) >= FAR;
+  const rest = { ...end, y: num(to["y"], 0), scale: num(to["scale"], 1), rotation: num(to["rotation"], 0) };
+  const hidden = { ...rest, [key]: 0 };
+  if (motion.arrive === "wipe") return { from: { ...rest, clipPath: "inset(-200px 100% -200px -200px)" }, to: { ...rest, clipPath: "inset(-200px -40% -200px -200px)" }, tempo: motion.tempo, ease: "power2.out" };
+  if (far) return { ...plain, from: { ...hidden, y: num(from["y"], 0) }, to: rest, tempo: motion.tempo };
+  if (motion.arrive === "snap") return { from: hidden, to: rest, tempo: motion.tempo * 0.7, ease: "steps(3)" };
+  if (motion.arrive === "spring") return { from: { ...hidden, y: rest.y + 46, scale: rest.scale * 0.92 }, to: rest, tempo: motion.tempo, ease: "back.out(1.5)" };
+  return { from: { ...hidden, y: rest.y - 26, scale: rest.scale * 1.14, rotation: rest.rotation - 4 }, to: rest, tempo: motion.tempo, ease: "back.out(1.3)" };
+}
+
+export function animator(motion: Motion = neutral.motion): Animator {
   const init: string[] = [];
   const lines: string[] = [];
   const touched = new Set<string>();
   const json = (value: unknown): string => JSON.stringify(value);
   const set = (target: string, vars: Vars, at: number): void => {
     touched.add(target);
-    if (at <= 0) init.push(`gsap.set(${json(target)}, ${json(vars)});`);
-    else lines.push(`tl.set(${json(target)}, ${json(vars)}, ${t6(at)});`);
+    const { filter, ...bare } = vars;
+    const kept = motion.arrive !== "rise" && filter !== undefined && vars["autoAlpha"] === 0 ? bare : vars;
+    if (at <= 0) init.push(`gsap.set(${json(target)}, ${json(kept)});`);
+    else lines.push(`tl.set(${json(target)}, ${json(kept)}, ${t6(at)});`);
   };
   return {
     set,
     fromTo(target, from, to, at, duration, ease = "power2.out", extra = {}) {
-      if (at <= 0) init.push(`gsap.set(${json(target)}, ${json(from)});`);
+      const entry = arrival(motion, from, to, ease);
+      if (at <= 0) init.push(`gsap.set(${json(target)}, ${json(entry.from)});`);
       else if (from["opacity"] === 0 && !touched.has(target)) init.push(`gsap.set(${json(target)}, {"opacity":0});`);
       touched.add(target);
-      const vars = { ...to, duration: t6(duration), ease, immediateRender: false, ...extra };
-      lines.push(`tl.fromTo(${json(target)}, ${json(from)}, ${json(vars)}, ${t6(Math.max(0, at))});`);
+      const vars = { ...entry.to, duration: t6(duration * entry.tempo), ease: entry.ease, immediateRender: false, ...extra };
+      lines.push(`tl.fromTo(${json(target)}, ${json(entry.from)}, ${json(vars)}, ${t6(Math.max(0, at))});`);
     },
     typeOn(prefix, text, start, end) {
       const count = [...text].length;
@@ -103,7 +142,52 @@ export function center(ctx: SceneContext): string {
   return `${Math.round(x + (ctx.box.width * scale) / 2)}px ${Math.round(y + (ctx.box.height * scale) / 2)}px`;
 }
 
-export function fitFont(text: string, maxWidth: number, size: number, em = 0.66): number {
+export const round = (theme: Theme, px: number): number => Math.round(px * theme.shape.round);
+
+export const pill = (theme: Theme): number => (theme.shape.round < 0.5 ? round(theme, 40) : 999);
+
+export const cast = (theme: Theme, offset: string, alpha: number): string => theme.shape.cast?.(alpha) ?? `${offset} ${shade(theme, alpha)}`;
+
+export const heavy = (theme: Theme, weight: number): number => theme.set.displayWeight ?? weight;
+
+export const strong = (theme: Theme, weight: number): number => Math.max(400, weight - theme.set.lighten);
+
+export const track = (theme: Theme, given: string): string => theme.set.tracking ?? given;
+
+const capital = (theme: Theme, scene: boolean): boolean => theme.set.caps === "all" || (theme.set.caps === "scene" && scene);
+
+export const caps = (theme: Theme, scene = true): string => (capital(theme, scene) ? "text-transform:uppercase;" : "");
+
+export const cased = (theme: Theme, text: string, scene = true): string => (capital(theme, scene) ? text.toUpperCase() : text);
+
+export const paint = (theme: Theme, color: string, share: number): string => (theme.shape.gloss ? `linear-gradient(180deg,color-mix(in srgb,${color} ${share}%,#fff),${color})` : color);
+
+export function textWidth(text: string, advances: Advances): number {
+  return Math.max(...text.split("\n").map((line) => [...line].reduce((sum, char) => sum + (advances[char] ?? 0.7), 0)), 0.2);
+}
+
+export function fitLines(text: string, maxWidth: number, size: number, most: number, advances: Advances): number {
+  const space = advances[" "] ?? 0.3;
+  const rows = (at: number): number =>
+    text.split("\n").reduce((sum, line) => {
+      let used = 0;
+      let count = 1;
+      for (const word of line.split(" ")) {
+        const wide = textWidth(word, advances) * at;
+        if (used > 0 && used + space * at + wide > maxWidth) {
+          count++;
+          used = wide;
+        } else used += (used > 0 ? space * at : 0) + wide;
+      }
+      return sum + count;
+    }, 0);
+  let chosen = fitFont(text.replace(/ /g, "\n"), maxWidth, size, 0, advances);
+  while (chosen > 36 && rows(chosen) > most) chosen--;
+  return chosen;
+}
+
+export function fitFont(text: string, maxWidth: number, size: number, em = 0.66, advances: Advances | null = null): number {
+  if (advances) return Math.min(size, Math.floor((maxWidth * 0.985) / textWidth(text, advances)));
   const longest = Math.max(...text.split("\n").map((line) => [...line].length), 1);
   return Math.min(size, Math.floor(maxWidth / (longest * em)));
 }
@@ -111,7 +195,8 @@ export function fitFont(text: string, maxWidth: number, size: number, em = 0.66)
 const NARROW = new Set([..." .,:;!'|Iil1jt"]);
 const WIDE = new Set([..."MWmw@%"]);
 
-export function fitWide(text: string, maxWidth: number, size: number, em = 0.7): number {
+export function fitWide(text: string, maxWidth: number, size: number, em = 0.7, advances: Advances | null = null): number {
+  if (advances) return fitFont(text, maxWidth, size, em, advances);
   const units = Math.max(...text.split("\n").map((line) => [...line].reduce((sum, char) => sum + (NARROW.has(char) ? 0.55 : WIDE.has(char) ? 1.25 : 1), 0)), 1);
   return Math.min(size, Math.floor(maxWidth / (units * em)));
 }
@@ -123,20 +208,6 @@ export function cameraTimes(shots: number, times: readonly number[]): number[] {
 export const CHROME = "data-layout-allow-safe-zone";
 
 export const TYPE = { label: 44, body: 56, caption: 64, title: 96 } as const;
-
-export function horizon(ctx: SceneContext, color: string): { readonly id: string; readonly css: string; readonly html: string; readonly around: Area } {
-  const under = ctx.content.y + ctx.box.height * ctx.content.scale;
-  const top = Math.round(Math.min(1400, Math.max(1000, under + 300)));
-  const size = 2600;
-  const ground = ctx.theme.ground;
-  const id = `${ctx.id}-hz`;
-  return {
-    id,
-    around: { left: 0, top: top + 60, right: ctx.width, bottom: ctx.height },
-    css: `.fx-hz{position:absolute;left:${(ctx.width - size) / 2}px;top:${top}px;width:${size}px;height:${size}px;border-radius:50%;background:linear-gradient(180deg,color-mix(in srgb,${color} 62%,${ground}) 0%,color-mix(in srgb,${color} 46%,${ground}) 6%,color-mix(in srgb,${color} 34%,${ground}) 22%,color-mix(in srgb,${color} 22%,${ground}) 36%);box-shadow:0 -10px 90px color-mix(in srgb,${color} 45%,transparent),inset 0 4px 0 color-mix(in srgb,${color} 70%,#ffffff)}`,
-    html: `<div class="fx-hz" id="${id}" ${CHROME}></div>`,
-  };
-}
 
 export const BASE_CSS = `.fx-content{position:absolute;transform-origin:0 0}
 .fx-ch{display:none}

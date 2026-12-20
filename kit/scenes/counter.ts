@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
-import { animator, BASE_CSS, cue, cueList, frames, framed, tooMany } from "./kit.ts";
+import { animator, BASE_CSS, cue, cueList, fitFont, frames, framed, heavy, round, strong, tooMany, track } from "./kit.ts";
 import { defineScene } from "./types.ts";
 
 const text = z.string().min(1);
@@ -59,7 +59,7 @@ export const counter = defineScene({
       .map((item, k) => `<div class="ct-p" id="${id}-p${k}" style="top:${height - 68 - k * PITCH}px"><i></i><span>${escapeHtml(item)}</span><b>✓</b></div>`)
       .join("");
 
-    const tl = animator();
+    const tl = animator(theme.motion);
     tl.set(`#${id}-ones`, { yPercent: 0 }, 0);
     tl.fromTo(`#${id}-ones`, { yPercent: 0 }, { yPercent: (-(values.length - 1) * 100) / values.length }, start, land - start, "power2.out");
     if (twoColumns && tens.length === 2) {
@@ -86,13 +86,13 @@ export const counter = defineScene({
     const css = `${BASE_CSS}
 .ct-num{position:absolute;left:0;top:0;width:${WHEEL}px;height:400px;display:flex;justify-content:center}
 .ct-col{width:200px;height:400px;overflow:hidden}
-.ct-strip div{height:400px;font:800 300px/400px "${theme.type.display}";color:${p.concept};text-align:center;letter-spacing:-.04em}
-.ct-g{position:absolute;left:0;top:0;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,${p.concept} 55%,transparent),transparent 65%)}
-.ct-l{position:absolute;left:0;top:410px;width:${WHEEL}px;text-align:center;font:800 52px/1.15 "${theme.type.body}";color:${p.ink}}
-.ct-p{position:absolute;left:420px;width:324px;height:68px;border-radius:34px;box-sizing:border-box;background:${p.surface};border:2px solid ${p.edge};display:flex;align-items:center;gap:14px;padding:0 20px}
-.ct-p i{width:22px;height:22px;border-radius:50%;background:${p.success};flex:none}
-.ct-p span{font:700 44px/1 "${theme.type.mono}";white-space:nowrap;overflow:hidden;color:${p.ink};flex:1}
-.ct-p b{font:800 44px/1 "${theme.type.body}";color:${p.concept}}`;
+.ct-strip div{height:400px;font:${heavy(theme, 800)} ${theme.set.display ? Math.min(360, ...values.flatMap((v) => [...String(v)].map((char) => Math.floor(194 / (theme.set.display![char] ?? 0.7))))) : 300}px/400px "${theme.type.display}";color:${p.concept};text-align:center;letter-spacing:${track(theme, "-.04em")}}
+.ct-g{position:absolute;left:0;top:0;width:400px;height:400px;border-radius:50%;background:${theme.shape.glow ? `radial-gradient(circle,color-mix(in srgb,${p.concept} 55%,transparent),transparent 65%)` : `radial-gradient(circle,transparent 60%,${p.concept} 61%,${p.concept} 65%,transparent 66%)`}}
+.ct-l{position:absolute;left:0;top:410px;width:${WHEEL}px;text-align:center;font:${strong(theme, 800)} ${theme.set.body ? Math.min(...props.label.map((line) => fitFont(line, WHEEL, 52, 0, theme.set.body))) : 52}px/1.15 "${theme.type.body}";color:${p.ink}}
+.ct-p{position:absolute;left:420px;width:324px;height:68px;border-radius:${round(theme, 34)}px;box-sizing:border-box;background:${p.surface};border:2px solid ${p.edge};display:flex;align-items:center;gap:14px;padding:0 20px}
+.ct-p i{width:22px;height:22px;border-radius:${theme.shape.disc};background:${p.success};flex:none}
+.ct-p span{font:${strong(theme, 700)} 44px/1 "${theme.type.mono}";white-space:nowrap;overflow:hidden;color:${p.ink};flex:1}
+.ct-p b{font:${strong(theme, 800)} 44px/1 "${theme.type.body}";color:${p.concept}}`;
     const columns = `${twoColumns ? `<div class="ct-col"><div class="ct-strip" id="${id}-tens">${tensStrip}</div></div>` : ""}<div class="ct-col"><div class="ct-strip" id="${id}-ones">${onesStrip}</div></div>`;
     const body = `<div class="ct-g" id="${id}-g"></div><div class="ct-num" id="${id}-num">${columns}</div><div class="ct-l">${labelLines}</div>${pills}`;
     return { css, html: `<div id="${id}-s">${framed(ctx, body)}</div>`, script: tl.script() };

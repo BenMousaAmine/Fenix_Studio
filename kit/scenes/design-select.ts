@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
-import { animator, BASE_CSS, cue, framed, lines, horizon } from "./kit.ts";
+import { foot } from "./foot.ts";
+import { animator, BASE_CSS, caps, cased, cue, framed, heavy, lines, round, strong, textWidth, track } from "./kit.ts";
 import { defineScene } from "./types.ts";
 
 const WIDTH = 780;
@@ -60,10 +61,10 @@ export const designSelect = defineScene({
     const resize = Math.max(resizeCue, drawn + 0.1);
     const enter = Math.max(0, select - 0.6);
     const rows = props.text.split("\n");
-    const size = Math.floor(Math.min(SIZE, TEXT_WIDTH / Math.max(...rows.map(widthInEm)), TEXT_HEIGHT / (rows.length * LINE)));
+    const size = Math.floor(Math.min(Math.round(SIZE * theme.set.scale), TEXT_WIDTH / (theme.set.display ? textWidth(cased(theme, props.text, false), theme.set.display) : Math.max(...rows.map(widthInEm))), TEXT_HEIGHT / (rows.length * LINE)));
 
-    const base = ctx.height >= 1920 ? horizon(ctx, p.loss) : null;
-    const tl = animator();
+    const base = ctx.height >= 1920 ? foot(ctx, p.select, props.text) : null;
+    const tl = animator(theme.motion);
     if (base) tl.fromTo(`#${base.id}`, { y: 180, opacity: 0 }, { y: 0, opacity: 1 }, 0, 0.7, "power3.out");
     tl.set(`#${id}-g`, { "--s": SMALL }, 0);
     tl.set(`#${id}-f`, { width: "0%", height: "0%" }, 0);
@@ -87,14 +88,14 @@ export const designSelect = defineScene({
     const css = `${BASE_CSS}
 .ds-c{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .ds-g{--s:${SMALL};position:relative;flex:none;transform:scale(var(--s))}
-.ds-t{font-family:"${theme.type.display}";font-weight:800;font-size:${size}px;line-height:${LINE};letter-spacing:-.02em;white-space:nowrap;text-align:center;color:${p.ink}}
+.ds-t{font-family:"${theme.type.display}";font-weight:${heavy(theme, 800)};font-size:${size}px;line-height:${LINE};${caps(theme, false)}letter-spacing:${track(theme, "-.02em")};white-space:nowrap;text-align:center;color:${p.ink}}
 .ds-w{position:absolute;inset:calc(-28px / var(--s))}
 .ds-f{position:absolute;left:0;top:0}
-.ds-b{position:absolute;inset:0;border:calc(5px / var(--s)) solid ${p.loss};background:color-mix(in srgb,${p.loss} 8%,transparent)}
+.ds-b{position:absolute;inset:0;border:calc(5px / var(--s)) solid ${p.select};background:color-mix(in srgb,${p.select} 8%,transparent)}
 .ds-k{position:absolute;width:0;height:0;transform:scale(calc(1 / var(--s)))}
-.ds-k i{position:absolute;left:-12px;top:-12px;width:24px;height:24px;box-sizing:border-box;border-radius:5px;background:#fff;border:5px solid ${p.loss}}
+.ds-k i{position:absolute;left:-12px;top:-12px;width:24px;height:24px;box-sizing:border-box;border-radius:${round(theme, 5)}px;background:${theme.sheet.send};border:5px solid ${p.select}}
 .ds-l{position:absolute;left:0;bottom:100%;transform-origin:0 100%;transform:scale(calc(1 / var(--s)))}
-.ds-l span{display:block;margin-bottom:14px;padding:8px 14px;border-radius:10px;background:${p.loss};color:${theme.ground};font:700 48px/1 "${theme.type.body}";white-space:nowrap}
+.ds-l span{display:block;margin-bottom:14px;padding:8px 14px;border-radius:${round(theme, 10)}px;background:${p.select};color:${theme.on.select};font:${strong(theme, 700)} 48px/1 "${theme.type.body}";white-space:nowrap}
 .ds-p{position:absolute;left:100%;top:100%;width:0;height:0;transform:scale(calc(1 / var(--s)))}
 .ds-cur{position:absolute;left:-15px;top:-9px;width:72px;height:72px;transform-origin:15px 9px}
 .ds-cur svg{display:block;width:72px;height:72px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}`;

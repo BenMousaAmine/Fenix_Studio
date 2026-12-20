@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
-import { animator, BASE_CSS, cue, fitFont, frames, framed } from "./kit.ts";
+import { animator, BASE_CSS, caps, cased, cue, fitFont, frames, framed, heavy, paint, round } from "./kit.ts";
 import { defineScene } from "./types.ts";
 
 const text = z.string().min(1);
@@ -40,11 +40,12 @@ export const comparison = defineScene({
     ).join("");
     const tickStart = HALF - ((count - 1) * 30 + 12) / 2;
     const ticks = Array.from({ length: count }, (_, i) => `<i style="left:${tickStart + i * 30}px"></i>`).join("");
-    const leftSize = fitFont(props.left.label, HALF - 24, 72, 0.7);
-    const rightSize = fitFont(props.right.label, HALF - 24, 72, 0.7);
-    const stampSize = props.stamp ? fitFont(props.stamp, HALF - 80, 52, 0.72) : 52;
+    const room = theme.set.display ? HALF - 64 : HALF - 24;
+    const leftSize = fitFont(cased(theme, props.left.label, false), room, Math.round(72 * theme.set.scale), 0.7, theme.set.display);
+    const rightSize = fitFont(cased(theme, props.right.label, false), room, Math.round(72 * theme.set.scale), 0.7, theme.set.display);
+    const stampSize = props.stamp ? fitFont(cased(theme, props.stamp, false), HALF - 80, Math.round(52 * Math.min(1.3, theme.set.scale)), 0.72, theme.set.display) : 52;
 
-    const tl = animator();
+    const tl = animator(theme.motion);
     tl.set(`#${id}-bg`, { clipPath: "inset(0px 0px 0px 1080px)" }, 0);
     tl.set(`#${id}-bin`, { clipPath: `inset(-1000px 0px -200px ${WIDTH}px)` }, 0);
     tl.set(`#${id}-dv`, { x: 1140 }, 0);
@@ -77,19 +78,19 @@ export const comparison = defineScene({
     const bar = theme.mode === "light" ? p.ink : "#fff";
     const css = `${BASE_CSS}
 .cp-sh,.cp-bg,.cp-ain,.cp-bin{position:absolute;left:0;top:0;width:100%;height:100%}
-.cp-bg{background:radial-gradient(circle at 75% 30%,color-mix(in srgb,${p.loss} 18%,transparent),transparent 50%),${theme.mode === "light" ? `linear-gradient(180deg,color-mix(in srgb,${p.loss} 9%,${theme.ground}),color-mix(in srgb,${p.loss} 15%,${theme.ground}))` : theme.name === "neutral" ? "linear-gradient(180deg,#1C0E17,#12080E)" : `linear-gradient(180deg,color-mix(in srgb,${p.loss} 12%,${theme.ground}),color-mix(in srgb,${p.loss} 6%,${theme.ground}))`}}
-.cp-lab{position:absolute;top:0;font-family:"${theme.type.display}";font-weight:800;line-height:1;text-align:center;white-space:nowrap}
+.cp-bg{background:${theme.shape.gloss ? `radial-gradient(circle at 75% 30%,color-mix(in srgb,${p.loss} 18%,transparent),transparent 50%),` : ""}${theme.versus}}
+.cp-lab{position:absolute;top:0;font-family:"${theme.type.display}";font-weight:${heavy(theme, 800)};line-height:1;${caps(theme, false)}text-align:center;white-space:nowrap}
 .cp-ain .cp-lab{left:0;width:${WIDTH}px;color:${p.concept}}
 .cp-bin .cp-lab{left:${HALF}px;width:${HALF}px;color:${p.loss}}
-.cp-blk{position:absolute;width:150px;height:150px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,${p.concept} 70%,#fff),${p.concept});box-shadow:0 10px 24px color-mix(in srgb,${p.concept} 25%,transparent)}
+.cp-blk{position:absolute;width:150px;height:150px;border-radius:${round(theme, 18)}px;background:${paint(theme, p.concept, 70)};box-shadow:${theme.shape.cast?.(0.3) ?? `0 10px 24px color-mix(in srgb,${p.concept} 25%,transparent)`}}
 .cp-base{position:absolute;top:1090px;height:6px;border-radius:3px;background:${p.edge}}
-.cp-ticks i{position:absolute;top:1000px;width:12px;height:80px;border-radius:6px;background:${p.concept}}
-.cp-big{position:absolute;left:${HALF + 42}px;top:100px;width:300px;height:900px;border-radius:24px;background:linear-gradient(180deg,color-mix(in srgb,${p.loss} 75%,#fff),${p.loss});box-shadow:inset 0 -20px 0 rgba(0,0,0,.25),0 30px 70px color-mix(in srgb,${p.loss} 45%,transparent)}
+.cp-ticks i{position:absolute;top:1000px;width:12px;height:80px;border-radius:${round(theme, 6)}px;background:${p.concept}}
+.cp-big{position:absolute;left:${HALF + 42}px;top:100px;width:300px;height:900px;border-radius:${round(theme, 24)}px;background:${paint(theme, p.loss, 75)};box-shadow:${theme.shape.cast?.(0.5) ?? `inset 0 -20px 0 rgba(0,0,0,.25),0 30px 70px color-mix(in srgb,${p.loss} 45%,transparent)`}}
 .cp-st{position:absolute;left:${HALF}px;top:290px;width:${HALF}px;height:100px;display:flex;align-items:center;justify-content:center}
-.cp-stamp{font-family:"${theme.type.display}";font-weight:800;line-height:1;color:#fff;border:6px solid #fff;border-radius:14px;padding:12px 18px;background:rgba(11,15,23,.35);transform:rotate(-8deg);white-space:nowrap}
-.cp-tick{position:absolute;left:${WIDTH - 30}px;top:830px;width:24px;height:250px;border-radius:12px;background:${p.loss}}
-.cp-dv{position:absolute;left:0;top:0;width:6px;height:1920px;background:${bar};box-shadow:0 0 24px ${theme.mode === "light" ? "rgba(32,38,50,.2)" : "rgba(255,255,255,.5)"}}
-.cp-dv b{position:absolute;left:-45px;width:96px;height:96px;border-radius:50%;background:${bar};color:${theme.ground};font:800 54px/96px "${theme.type.body}";text-align:center}`;
+.cp-stamp{font-family:"${theme.type.display}";font-weight:${heavy(theme, 800)};line-height:1;${caps(theme, false)}color:${theme.on.stamp};border:6px solid ${theme.on.stamp};border-radius:${round(theme, 14)}px;padding:12px 18px;${theme.shape.gloss ? "background:rgba(11,15,23,.35);" : ""}transform:rotate(${-8 * Math.min(1, theme.shape.tilt)}deg);white-space:nowrap}
+.cp-tick{position:absolute;left:${WIDTH - 30}px;top:830px;width:24px;height:250px;border-radius:${round(theme, 12)}px;background:${p.loss}}
+.cp-dv{position:absolute;left:0;top:0;width:6px;height:1920px;background:${bar}${theme.shape.glow ? `;box-shadow:0 0 24px ${theme.mode === "light" ? "rgba(32,38,50,.2)" : "rgba(255,255,255,.5)"}` : ""}}
+.cp-dv b{position:absolute;left:-45px;width:96px;height:96px;border-radius:${theme.shape.disc};background:${bar};color:${theme.ground};${theme.set.body ? "white-space:nowrap;" : ""}font:800 ${theme.set.body ? 44 : 54}px/96px "${theme.type.body}";text-align:center}`;
     const stamp = props.stamp
       ? `<div class="cp-st" id="${id}-st"><div class="cp-stamp" style="font-size:${stampSize}px">${escapeHtml(props.stamp)}</div></div>`
       : "";

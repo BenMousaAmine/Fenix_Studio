@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
-import { animator, BASE_CSS, chars, CHROME, cue, framed, frames, shade } from "./kit.ts";
+import { animator, BASE_CSS, cast, chars, CHROME, cue, fitFont, framed, frames, heavy, round, strong } from "./kit.ts";
 import { defineScene } from "./types.ts";
 
 const text = z.string().min(1);
@@ -30,12 +30,13 @@ export const comment = defineScene({
   render: (props, ctx) => {
     const { id, theme } = ctx;
     const p = theme.palette;
+    const s = theme.sheet;
     const f = (n: number): number => frames(ctx, n);
     const enter = cue(ctx, "in", 0);
     const typed = Math.max(cue(ctx, "typed", enter + 1), enter + f(4));
     const chipsAt = cue(ctx, "chips", typed - 0.02);
 
-    const tl = animator();
+    const tl = animator(theme.motion);
     tl.fromTo(`#${id}-w`, { y: 90, opacity: 0 }, { y: 0, opacity: 1 }, enter, 0.24, "power3.out");
     tl.set(`#${id}-cr`, { autoAlpha: 0 }, 0);
     tl.set(`#${id}-cr`, { autoAlpha: 1 }, enter + f(2));
@@ -52,23 +53,23 @@ export const comment = defineScene({
         : "";
     const css = `${BASE_CSS}
 .cm-w{position:absolute;left:0;top:0;width:100%;height:100%}
-.cm-sheet{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:44px;background:#FFFFFF;box-shadow:0 30px 70px ${shade(theme, 0.5)}}
-.cm-h{position:absolute;left:${left}px;right:${PAD.right}px;top:28px;height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #E5E7EB}
-.cm-h span{font:800 50px/1 "${theme.type.body}";color:#0F0F0F}
-.cm-h b{font:500 60px/1 "${theme.type.body}";color:#606060}
-.cm-av{position:absolute;width:96px;height:96px;border-radius:50%;background:${p.concept};color:${theme.ground};font:800 48px/96px "${theme.type.display}";text-align:center;letter-spacing:-.03em}
+.cm-sheet{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:${round(theme, 44)}px;background:${s.page};box-shadow:${cast(theme, "0 30px 70px", 0.5)}}
+.cm-h{position:absolute;left:${left}px;right:${PAD.right}px;top:28px;height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid ${s.line}}
+.cm-h span{font:${strong(theme, 800)} 50px/1 "${theme.type.body}";color:${s.ink}}
+.cm-h b{font:${strong(theme, 500)} 60px/1 "${theme.type.body}";color:${s.soft}}
+.cm-av{position:absolute;width:96px;height:96px;border-radius:${theme.shape.disc};background:${p.concept};color:${theme.on.concept};font:${heavy(theme, 800)} 48px/96px "${theme.type.display}";text-align:center;letter-spacing:-.03em}
 .cm-col{position:absolute;width:${WIDTH - 126}px}
-.cm-n{font:700 50px/1.2 "${theme.type.body}";color:#0F0F0F}
-.cm-n span{color:#606060;font-weight:500}
-.cm-x{font:700 54px/1.16 "${theme.type.body}";color:#0F0F0F;margin-top:10px;min-height:126px}
-.cm-a{font:600 50px/1 "${theme.type.body}";color:#606060;margin-top:14px}
+.cm-n{font:${strong(theme, 700)} 50px/1.2 "${theme.type.body}";color:${s.ink}}
+.cm-n span{color:${s.soft};font-weight:${strong(theme, 500)}}
+.cm-x{font:${strong(theme, 700)} 54px/1.16 "${theme.type.body}";color:${s.ink};margin-top:10px;min-height:126px}
+.cm-a{font:${strong(theme, 600)} 50px/1 "${theme.type.body}";color:${s.soft};margin-top:14px}
 .cm-q{position:absolute;display:flex;gap:24px}
-.cm-chip{min-width:130px;height:84px;padding:0 24px;border-radius:24px;border:4px solid ${p.concept};background:color-mix(in srgb,${p.concept} 12%,transparent);color:${theme.ground};font:800 54px/76px "${theme.type.display}";text-align:center}
-.cm-in{position:absolute;left:${left}px;right:${PAD.right}px;bottom:24px;height:96px;border-radius:48px;background:#F2F2F2;display:flex;align-items:center;gap:22px;padding:0 16px}
-.cm-in i{flex:none;width:76px;height:76px;border-radius:50%;background:${p.concept};color:${theme.ground};font:800 48px/76px "${theme.type.display}";text-align:center;font-style:normal}
-.cm-in span{flex:1;font:500 50px/1 "${theme.type.body}";color:#8A8A8A}
-.cm-in b{width:76px;height:76px;border-radius:50%;background:#0F0F0F;color:#fff;font:800 50px/76px "${theme.type.body}";text-align:center}
-.cm-caret{background:#0A84FF}`;
+.cm-chip{min-width:130px;height:84px;padding:0 24px;border-radius:${round(theme, 24)}px;border:4px solid ${p.concept};background:color-mix(in srgb,${p.concept} 12%,transparent);color:${s.chip};font:${heavy(theme, 800)} 54px/76px "${theme.type.display}";text-align:center}
+.cm-in{position:absolute;left:${left}px;right:${PAD.right}px;bottom:24px;height:96px;border-radius:${round(theme, 48)}px;background:${s.field};display:flex;align-items:center;gap:22px;padding:0 16px}
+.cm-in i{flex:none;width:76px;height:76px;border-radius:${theme.shape.disc};background:${p.concept};color:${theme.on.concept};font:${heavy(theme, 800)} 48px/76px "${theme.type.display}";text-align:center;font-style:normal}
+.cm-in span{flex:1;font:${strong(theme, 500)} ${theme.set.body ? fitFont(props.placeholder || " ", WIDTH - 228, 50, 0, theme.set.body) : 50}px/1 "${theme.type.body}";color:${s.faint}}
+.cm-in b{width:76px;height:76px;border-radius:${theme.shape.disc};background:${s.ink};color:${s.send};font:${strong(theme, 800)} 50px/76px "${theme.type.body}";text-align:center}
+.cm-caret{background:${s.caret}}`;
     const avatar = escapeHtml(props.avatar);
     const meta = props.meta ? ` <span>· ${escapeHtml(props.meta)}</span>` : "";
     const reply = props.reply ? `<div class="cm-a">♡&nbsp;&nbsp;&nbsp;${escapeHtml(props.reply)}</div>` : "";

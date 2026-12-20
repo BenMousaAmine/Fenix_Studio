@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
-import { animator, BASE_CSS, center, CHECK_SVG, cueList, framed, frames, shade, tooMany } from "./kit.ts";
+import { animator, BASE_CSS, caps, cased, cast, center, CHECK_SVG, cueList, fitFont, framed, frames, heavy, round, strong, tooMany } from "./kit.ts";
 import { defineScene } from "./types.ts";
 
 const text = z.string().min(1);
@@ -96,7 +96,7 @@ export const checklistCard = defineScene({
       )
       .join("");
 
-    const tl = animator();
+    const tl = animator(theme.motion);
     const f = (n: number): number => frames(ctx, n);
     tl.set(`#${id}-w`, { transformOrigin: center(ctx) }, 0);
     tl.fromTo(`#${id}-w`, { scale: 1.035 }, { scale: 1 }, 0, 0.5);
@@ -146,23 +146,29 @@ export const checklistCard = defineScene({
       }
     });
 
+    const face = theme.set.display;
+    const fitted = (texts: readonly (string | undefined)[], size: number, room: number): number => (face ? Math.min(...texts.map((item) => fitFont(cased(theme, item || " ", false), room, size, 0, face))) : size);
+    const big = fitted([props.title[0], props.swap?.[0]], 104, WIDTH);
+    const small = fitted([props.title[1]], 64, props.underline ? WIDTH * 0.84 : WIDTH);
+    const swapped = fitted([props.swap?.[1]], 84, WIDTH);
+    const written = fitted(props.rows, 64, WIDTH - 108 - 84);
     const css = `${BASE_CSS}
 .ck-w{position:absolute;left:0;top:0;width:100%;height:100%}
-.ck-card{position:absolute;left:0;top:0;width:100%;height:100%;background:${p.paper};border-radius:12px;box-shadow:0 30px 70px ${shade(theme, 0.5)};transform:rotate(-1.6deg)}
-.ck-h{position:absolute;left:${PAD.left}px;top:${PAD.top + HEAD_ROOM}px;color:${p.paperInk};font-family:"${theme.type.hand}",cursive;white-space:nowrap}
-.ck-l1{font-size:104px;line-height:1}
-.ck-l2{font-size:64px;line-height:1;margin-top:16px}
-.ck-s2{font-size:84px;line-height:1;margin-top:12px}
+.ck-card{position:absolute;left:0;top:0;width:100%;height:100%;background:${p.paper};border-radius:${round(theme, 12)}px;box-shadow:${cast(theme, "0 30px 70px", 0.5)};transform:rotate(${-1.6 * theme.shape.tilt}deg)}
+.ck-h{position:absolute;left:${PAD.left}px;top:${PAD.top + HEAD_ROOM}px;color:${p.paperInk};${theme.set.display ? `font-weight:${heavy(theme, 800)};letter-spacing:${theme.set.tracking};${caps(theme, false)}` : ""}font-family:"${theme.type.hand}",cursive;white-space:nowrap}
+.ck-l1{font-size:${big}px;line-height:1}
+.ck-l2{font-size:${small}px;line-height:1;margin-top:16px}
+.ck-s2{font-size:${swapped}px;line-height:1;margin-top:12px}
 .ck-circle{position:relative;display:inline-block}
 .ck-ell{position:absolute;left:-.34em;top:-.25em;width:calc(100% + .68em);height:calc(100% + .45em);overflow:visible}
 .ck-ell path,.ck-ul path{fill:none;stroke:${p.marker};stroke-width:7;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
 .ck-u{position:relative;display:inline-block;font-size:1.22em}
 .ck-ul{position:absolute;left:-8px;bottom:-22px;width:108%;height:30px;overflow:visible}
 .ck-row{position:absolute;left:${PAD.left}px;right:${PAD.right}px}
-.ck-hl{position:absolute;left:-18px;right:-18px;top:4px;bottom:10px;background:color-mix(in srgb,${p.concept} 38%,transparent);border-radius:14px;transform-origin:0 50%}
-.ck-num{position:absolute;left:0;top:22px;font:700 56px/1 "${theme.type.typewriter}",monospace;color:${p.paperInk}}
-.ck-val{position:absolute;left:108px;top:12px;font:64px/1.1 "${theme.type.hand}",cursive;color:${p.paperInk};white-space:nowrap}
-.ck-box{position:absolute;right:0;top:12px;width:60px;height:60px;border:5px solid ${p.paperInk};border-radius:12px}
+.ck-hl{position:absolute;left:-18px;right:-18px;top:4px;bottom:10px;background:color-mix(in srgb,${p.concept} ${theme.set.body ? 22 : 38}%,transparent);border-radius:${round(theme, 14)}px;transform-origin:0 50%}
+.ck-num{position:absolute;left:0;top:22px;font:${strong(theme, 700)} 56px/1 "${theme.type.typewriter}",monospace;color:${p.paperInk}}
+.ck-val{position:absolute;left:108px;top:12px;font:${theme.set.display ? `${heavy(theme, 800)} ${written}px/${Math.round(70.4)}px` : "64px/1.1"} "${theme.type.hand}",cursive;${caps(theme, false)}color:${p.paperInk};white-space:nowrap}
+.ck-box{position:absolute;right:0;top:12px;width:60px;height:60px;border:5px solid ${p.paperInk};border-radius:${round(theme, 12)}px}
 .ck-box svg{position:absolute;left:-4px;top:-8px;width:68px;height:68px;overflow:visible}
 .ck-box path{fill:none;stroke:${p.success};stroke-width:10;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}
 .ck-rule{position:absolute;left:0;right:0;bottom:0;height:3px;background:repeating-linear-gradient(90deg,color-mix(in srgb,${p.paperInk} 32%,transparent) 0 16px,transparent 16px 28px)}`;

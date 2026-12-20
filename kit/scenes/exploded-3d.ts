@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
 import { Tone } from "../plan/schema.ts";
-import { animator, BASE_CSS, cameraTimes, CHROME, cue, cueList, fitFont, toneColor, tooMany, TYPE } from "./kit.ts";
-import { threeScript } from "./three.ts";
+import { animator, BASE_CSS, cameraTimes, caps, cased, CHROME, cue, cueList, fitFont, heavy, round, strong, toneColor, tooMany, track, TYPE } from "./kit.ts";
+import { surface, threeScript } from "./three.ts";
 import { defineScene } from "./types.ts";
 
 const text = z.string().min(1);
@@ -29,9 +29,9 @@ export const exploded3d = defineScene({
     const top = picture.top + (props.title ? TITLE : 0);
     const view = { left: picture.left, top, width: picture.right - picture.left, height: picture.bottom - top };
     const explode = cue(ctx, "explode", 0.4);
-    const colors = props.layers.map((layer) => (layer.tone === "plain" ? "#7C8CA6" : toneColor(theme, layer.tone)));
+    const colors = props.layers.map((layer) => (layer.tone === "plain" ? theme.stage.plain : toneColor(theme, layer.tone)));
     const views = props.shots ? cameraTimes(props.shots.length, cueList(ctx, "camera")).map((at, i) => ({ at, layer: props.shots![i]!.frame === "part" ? Math.min(props.layers.length, props.shots![i]!.layer ?? 1) - 1 : null })) : [{ at: 0, layer: null }];
-    const tl = animator();
+    const tl = animator(theme.motion);
     if (props.title) tl.fromTo(`#${id}-t`, { y: -24, opacity: 0 }, { y: 0, opacity: 1 }, Math.max(0, explode - 0.3), 0.35, "power3.out");
     const params = { colors, explode, highlights: cueList(ctx, "highlights"), labels: props.layers.map((_, i) => `${id}-l${i}`), frame: ctx.height, bottom: safe.bottom - 10, chip: CHIP, views };
     const setup = `
@@ -51,7 +51,7 @@ group.scale.setScalar(Math.min(1.3, (wide * 0.92) / 3.3));
 group.position.y = -0.06 * size;
 scene.add(group);
 const layers = P.colors.map((color) => {
-  const material = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color), metalness: 0.15, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2, emissive: new THREE.Color(color), emissiveIntensity: 0 });
+  const material = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color), ${surface(theme, { metalness: 0.15, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2 })}, emissive: new THREE.Color(color), emissiveIntensity: 0 });
   const mesh = caster(new THREE.Mesh(new RB(2.3, 0.2, 2.3, 4, 0.06), material));
   group.add(mesh);
   return mesh;
@@ -108,12 +108,11 @@ return (t) => {
       )
       .join("");
     const title = props.title ? `<div class="ex-t" id="${id}-t">${escapeHtml(props.title)}</div>` : "";
-    const light = theme.mode === "light";
     const css = `${BASE_CSS}
-.ex-t{position:absolute;left:${safe.left}px;top:${picture.top}px;width:${across}px;height:${TITLE}px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font:800 ${props.title ? Math.max(TYPE.label, fitFont(props.title.toUpperCase(), across, 84, 0.66)) : 84}px/1 "${theme.type.display}";color:${theme.palette.ink};text-transform:uppercase;letter-spacing:.01em}
+.ex-t{position:absolute;left:${safe.left}px;top:${picture.top}px;width:${across}px;height:${TITLE}px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font:${heavy(theme, 800)} ${props.title ? Math.max(TYPE.label, fitFont(cased(theme, props.title), across, Math.round(84 * Math.min(1.3, theme.set.scale)), 0.66, theme.set.display)) : 84}px/1 "${theme.type.display}";color:${theme.palette.ink};${caps(theme)}letter-spacing:${track(theme, ".01em")}}
 .ex-c{position:absolute;left:0;top:0;width:${ctx.width}px;height:${ctx.height}px}
-.ex-l{position:absolute;left:${safe.left}px;top:0;max-width:${across}px;box-sizing:border-box;height:${CHIP}px;white-space:nowrap;padding:0 20px;border-radius:14px;background:${light ? "rgba(255,255,255,.88)" : "rgba(12,16,24,.78)"};display:flex;align-items:center;gap:16px;font:700 ${TYPE.label}px/1.1 "${theme.type.body}";color:${theme.palette.ink};opacity:0}
-.ex-l i{width:20px;height:20px;border-radius:50%;flex:none}
+.ex-l{position:absolute;left:${safe.left}px;top:0;max-width:${across}px;box-sizing:border-box;height:${CHIP}px;white-space:nowrap;padding:0 20px;border-radius:${round(theme, 14)}px;background:${theme.stage.chip[theme.mode]};display:flex;align-items:center;gap:16px;font:${strong(theme, 700)} ${TYPE.label}px/1.1 "${theme.type.body}";color:${theme.palette.ink};opacity:0}
+.ex-l i{width:20px;height:20px;border-radius:${theme.shape.disc};flex:none}
 .ex-k{position:absolute;left:${safe.left + 30}px;top:0;width:4px;height:0;border-radius:2px;opacity:0}`;
     const html = `<div id="${id}-s"><canvas class="ex-c" id="${id}-c" width="${ctx.width}" height="${ctx.height}" ${CHROME}></canvas>${title}${labels}</div>`;
     return { css, html, script: `${tl.script()}\n${threeScript(ctx, `${id}-c`, setup, view)}`, three: true, cameras: views.map((item) => item.at) };

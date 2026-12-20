@@ -395,7 +395,7 @@ export function planMotion(input: MotionInput): MotionSpec {
     const spot: readonly [number, number] = [(input.frame.center[0] + (safe[0] + safe[2]) / 2) / 2, (input.frame.center[1] + (safe[1] + safe[3]) / 2) / 2];
     const fill = shot.fill ?? 0.8;
     const around = azimuth + input.spin * shot.at;
-    let best: { score: number; azimuth: number; tilt: number; distance: number; share: number; hidden: number; clear: number[] } | null = null;
+    let best: { score: number; azimuth: number; tilt: number; distance: number; share: number; hidden: number; clear: number[]; louder: number[] } | null = null;
     for (const tilt of [0.5, 0.85, 0.25, 1.2]) {
       for (const swing of [0, 0.7, -0.7, 1.4, -1.4, 2.4, -2.4]) {
         const angle = around + swing;
@@ -427,7 +427,16 @@ export function planMotion(input: MotionInput): MotionSpec {
         const clear = blocked > CLOSE_HIDDEN ? [...new Set(front.filter((other) => coveredBy([other.solid]) > 0.06).map((other) => other.group))] : [];
         const hidden = clear.length > 0 ? coveredBy(front.filter((other) => !clear.includes(other.group)).map((other) => other.solid)) : blocked;
         const score = blocked * 6 + hidden * 10 + Math.abs(swing) * 0.15 + (tilt === 0.5 ? 0 : 0.1) + Math.max(0, CLOSE_SHARE - inside()) * 5;
-        if (best === null || score < best.score) best = { score, azimuth: angle, tilt, distance, share: inside(), hidden, clear };
+        if (best !== null && score >= best.score) continue;
+        const taken = (solids: readonly (readonly V3[])[]): number => {
+          const flat = solids.flatMap(flatten);
+          const across = Math.min(width, Math.max(...flat.map((point) => point[0]!))) - Math.max(0, Math.min(...flat.map((point) => point[0]!)));
+          const down = Math.min(height, Math.max(...flat.map((point) => point[1]!))) - Math.max(0, Math.min(...flat.map((point) => point[1]!)));
+          return Math.max(0, across) * Math.max(0, down);
+        };
+        const named = Math.max(0, clipped.w) * Math.max(0, clipped.h);
+        const louder = now.opened < APART ? [] : [...new Set(others.map((other) => other.group))].filter((k) => !clear.includes(k) && taken(others.filter((other) => other.group === k).map((other) => other.solid)) > named * LOUD);
+        best = { score, azimuth: angle, tilt, distance, share: inside(), hidden, clear, louder };
       }
     }
     const chosen = best!;
@@ -436,7 +445,7 @@ export function planMotion(input: MotionInput): MotionSpec {
     const dx = ((spot[0] - input.frame.center[0]) * chosen.distance) / unit;
     const dy = ((spot[1] - input.frame.center[1]) * chosen.distance) / unit;
     const target = round(add(sub(middle, scale(right, dx)), scale(up, dy)));
-    return { at: shot.at, frame: "part", move, azimuth: chosen.azimuth, turn: 0, elevation: chosen.tilt, closed: chosen.distance, opened: chosen.distance, target, groups: members, clear: chosen.clear, share: Math.round(chosen.share * 1000) / 1000, hidden: Math.round(chosen.hidden * 1000) / 1000 };
+    return { at: shot.at, frame: "part", move, azimuth: chosen.azimuth, turn: 0, elevation: chosen.tilt, closed: chosen.distance, opened: chosen.distance, target, groups: members, clear: [...chosen.clear, ...chosen.louder], share: Math.round(chosen.share * 1000) / 1000, hidden: Math.round(chosen.hidden * 1000) / 1000 };
   });
   const nearest = Math.min(...shots.map((shot) => shot.closed));
   return { ...base, camera: { ...camera, near: nearest * 0.2 }, shots };
@@ -444,6 +453,8 @@ export function planMotion(input: MotionInput): MotionSpec {
 
 const CLOSE_SHARE = 0.45;
 const CLOSE_HIDDEN = 0.2;
+const APART = 0.6;
+const LOUD = 0.6;
 const QUIET = 3.2;
 
 export function direct(input: MotionInput, steps: readonly { readonly label: string | null; readonly arrive: number | null; readonly labelAt: number | null }[]): ShotInput[] {

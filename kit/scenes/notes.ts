@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Tone } from "../plan/schema.ts";
-import { animator, BASE_CSS, center, chars, CHROME, cue, cueList, framed, frames, shade, toneColor, tooMany } from "./kit.ts";
+import { animator, BASE_CSS, cast, center, chars, CHROME, cue, cueList, fitFont, framed, frames, round, strong, toneColor, tooMany } from "./kit.ts";
 import { defineScene } from "./types.ts";
 
 const text = z.string().min(1);
@@ -40,7 +40,7 @@ export const notes = defineScene({
       )
       .join("");
 
-    const tl = animator();
+    const tl = animator(theme.motion);
     tl.set(`#${id}-s .nt-caret`, { autoAlpha: 0 }, 0);
     tl.set(`#${id}-s .nt-h i`, { scale: 0 }, 0);
     tl.set(`#${id}-s .nt-l`, { scaleX: 0 }, 0);
@@ -63,20 +63,20 @@ export const notes = defineScene({
 
     const css = `${BASE_CSS}
 .nt-w{position:absolute;left:0;top:0;width:100%;height:100%}
-.nt-pg{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:44px;background:#FEFEFE;box-shadow:0 30px 70px ${shade(theme, 0.5)}}
-.nt-btn{position:absolute;top:30px;width:80px;height:80px;border-radius:50%;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center}
+.nt-pg{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:${round(theme, 44)}px;background:${theme.sheet.note};box-shadow:${cast(theme, "0 30px 70px", 0.5)}}
+.nt-btn{position:absolute;top:30px;width:80px;height:80px;border-radius:${theme.shape.disc};background:${theme.sheet.button};${theme.shape.cast ? "" : "box-shadow:0 4px 16px rgba(0,0,0,.12);"}display:flex;align-items:center;justify-content:center}
 .nt-btn.l{left:32px}
 .nt-btn.r{right:32px;background:${theme.palette.highlight}}
 .nt-btn svg{width:42px;height:42px}
-.nt-btn path{fill:none;stroke:#191919;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.nt-t{position:absolute;left:${PAD.left}px;top:${PAD.top}px;font:800 72px/1.1 "${theme.type.body}";color:#191919;white-space:nowrap}
+.nt-btn path{fill:none;stroke:${theme.sheet.noteInk};stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.nt-t{position:absolute;left:${PAD.left}px;top:${PAD.top}px;font:${strong(theme, 800)} ${theme.set.body ? fitFont(props.title, WIDTH - 20, 72, 0, theme.set.body) : 72}px/1.1 "${theme.type.body}";color:${theme.sheet.noteInk};white-space:nowrap}
 .nt-tx{position:relative}
-.nt-hl{position:absolute;left:-12px;right:-12px;top:40px;height:42px;border-radius:10px;background:color-mix(in srgb,${theme.palette.highlight} 60%,transparent);transform-origin:0 50%}
+.nt-hl{position:absolute;left:-12px;right:-12px;top:40px;height:42px;border-radius:${round(theme, 10)}px;background:color-mix(in srgb,${theme.palette.highlight} 60%,transparent);transform-origin:0 50%}
 .nt-t .fx-ch,.nt-t .fx-caret{position:relative}
 .nt-s{position:absolute;left:${PAD.left}px;right:${PAD.right}px;height:126px}
-.nt-h{font:800 56px/1.1 "${theme.type.body}";color:#191919;white-space:nowrap;display:flex;align-items:center;gap:20px}
-.nt-h i{display:block;width:28px;height:28px;border-radius:8px;flex:none}
-.nt-l{height:20px;border-radius:10px;background:#E5E7EB;margin-top:12px;transform-origin:0 50%}
+.nt-h{font:${strong(theme, 800)} 56px/1.1 "${theme.type.body}";color:${theme.sheet.noteInk};white-space:nowrap;display:flex;align-items:center;gap:20px}
+.nt-h i{display:block;width:28px;height:28px;border-radius:${round(theme, 8)}px;flex:none}
+.nt-l{height:20px;border-radius:${round(theme, 10)}px;background:${theme.sheet.line};margin-top:12px;transform-origin:0 50%}
 .nt-caret{background:${theme.palette.highlight}}`;
     const page = `<div class="nt-pg"></div><div class="nt-btn l" ${CHROME}><svg viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg></div><div class="nt-btn r" ${CHROME}><svg viewBox="0 0 24 24"><path d="M5 12.5 L10 17 L19 7"/></svg></div><div class="nt-t"><span class="nt-tx"><span class="nt-hl" id="${id}-hl"></span>${chars(`${id}-t`, props.title)}<span class="fx-caret nt-caret" id="${id}-cr0"></span></span></div>${sections}`;
     return { css, html: `<div id="${id}-s"><div class="nt-w" id="${id}-w">${framed(ctx, page, PAD)}</div></div>`, script: tl.script() };

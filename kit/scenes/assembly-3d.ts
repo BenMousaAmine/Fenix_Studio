@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { escapeHtml } from "../compile/html.ts";
 import { arrange, pose, type MotionInput } from "./assembly-motion.ts";
-import { BASE_CSS, cameraTimes, CHROME, cueList, fitFont, tooMany } from "./kit.ts";
+import type { Theme } from "../theme/theme.ts";
+import { BASE_CSS, cameraTimes, caps, cased, CHROME, cueList, fitFont, heavy, round, strong, textWidth, tooMany } from "./kit.ts";
 import { finishOf, stageFor, type Finish } from "./materials.ts";
-import { ENVIRONMENT, RIGS, RIM, threeScript } from "./three.ts";
+import { ENVIRONMENT, RIM, threeScript } from "./three.ts";
 import { defineScene } from "./types.ts";
 
 const text = z.string().min(1);
@@ -11,8 +12,74 @@ const TITLE = 130;
 const LABEL = 44;
 const CHIP = 74;
 
-function chipWidth(label: string): number {
+function chipWidth(label: string, theme: Theme): number {
+  if (theme.set.body) return Math.ceil(textWidth(label, theme.set.body) * LABEL) + 48;
   return Math.ceil([...label].reduce((sum, c) => sum + (/[\p{Lu}mw@%&]/u.test(c) ? 0.8 : 0.56), 0) * LABEL) + 44;
+}
+
+const tallOf = (lines: number): number => CHIP + Math.round(LABEL * 1.1) * (lines - 1);
+
+export function chipLines(label: string, theme: Theme, room: number): readonly string[] {
+  const words = label.split(" ");
+  if (chipWidth(label, theme) <= room || words.length < 2) return [label];
+  const splits = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+  const widest = (lines: readonly string[]): number => Math.max(...lines.map((line) => chipWidth(line, theme)));
+  return splits.reduce((best, lines) => (widest(lines) < widest(best) ? lines : best));
+}
+
+function floorScript(theme: Theme): string {
+  const { floor, floorColor } = theme.stage;
+  if (floor === "none") return "";
+  if (floor === "disc") {
+    return `
+const slab = P.spec.radius * 0.09;
+const plate = new THREE.Mesh(new THREE.CylinderGeometry(P.spec.radius * 1.16, P.spec.radius * 1.2, slab, 128), new THREE.MeshStandardMaterial({ color: new THREE.Color(${JSON.stringify(floorColor)}), metalness: 0, roughness: 0.92 }));
+plate.position.z = -slab / 2 - P.spec.radius * 0.002;
+plate.rotation.x = Math.PI / 2;
+plate.castShadow = plate.receiveShadow = true;
+ground.add(plate);
+const under = catcher(THREE, P.spec.radius * 14, 0, ${theme.stage.shadow[theme.mode]});
+under.rotation.x = 0;
+under.position.z = -slab - P.spec.radius * 0.004;
+ground.add(under);
+const top = new THREE.Mesh(new THREE.CircleGeometry(P.spec.radius * 1.155, 128), new THREE.ShadowMaterial({ opacity: ${theme.stage.shadow[theme.mode]} }));
+top.position.z = -P.spec.radius * 0.001;
+top.receiveShadow = true;
+ground.add(top);
+ground.material.opacity = 0;
+ground.receiveShadow = false;`;
+  }
+  return `
+const sheet = document.createElement("canvas");
+sheet.width = sheet.height = 2048;
+{
+  const g = sheet.getContext("2d");
+  g.strokeStyle = ${JSON.stringify(floorColor)};
+  for (let i = 0; i <= 48; i++) {
+    const at = 1 + (i * 2046) / 48;
+    g.globalAlpha = i % 4 === 0 ? 0.85 : 0.32;
+    g.lineWidth = i % 4 === 0 ? 4 : 2;
+    g.beginPath();
+    g.moveTo(at, 0);
+    g.lineTo(at, 2048);
+    g.moveTo(0, at);
+    g.lineTo(2048, at);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = "destination-in";
+  const fade = g.createRadialGradient(1024, 1024, 100, 1024, 1024, 1000);
+  fade.addColorStop(0, "rgba(0,0,0,.75)");
+  fade.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 2048, 2048);
+}
+const lines = new THREE.CanvasTexture(sheet);
+lines.colorSpace = THREE.SRGBColorSpace;
+lines.anisotropy = 16;
+const board = new THREE.Mesh(new THREE.PlaneGeometry(P.spec.radius * 6, P.spec.radius * 6), new THREE.MeshBasicMaterial({ map: lines, transparent: true, depthWrite: false, toneMapped: false }));
+board.position.z = -P.spec.radius * 0.004;
+ground.add(board);`;
 }
 
 const Props = z.strictObject({
@@ -101,9 +168,10 @@ export const assembly3d = defineScene({
       azimuth: props.angle === 37 ? undefined : (props.angle * Math.PI) / 180,
       elevation: props.tilt === 23 ? undefined : (props.tilt * Math.PI) / 180,
     } satisfies MotionInput;
+    const chips = props.steps.map((step) => (step.label ? chipLines(step.label, theme, safe.right - safe.left) : null));
     const { spec, callouts } = arrange(
       motionInput,
-      props.steps.map((step) => (step.label ? ([chipWidth(step.label), CHIP] as const) : null)),
+      chips.map((lines) => (lines ? ([Math.max(...lines.map((line) => chipWidth(line, theme))), tallOf(lines.length)] as const) : null)),
       [safe.left, upper, safe.right, safe.bottom],
     );
     const material = Object.fromEntries(model.manifest.parts.map((part) => [part.name, part.material]));
@@ -112,9 +180,8 @@ export const assembly3d = defineScene({
     const under = (opened: boolean): number =>
       Math.min(...spec.groups.map((group) => group.center[1] - group.half[1] + (opened ? group.offset[1] : 0))) - spec.radius * 0.1 - spec.center[1];
     const floor = [under(false), Math.min(under(false), under(true))];
-    const tinted = theme.name !== "neutral";
-    const stage = props.stage !== "auto" ? props.stage : tinted ? theme.mode : stageFor(model.manifest.parts);
-    const light = stage === "light";
+    const stage = props.stage !== "auto" ? props.stage : theme.stage.follows === "look" ? theme.mode : stageFor(model.manifest.parts);
+    const rig = theme.stage.rigs[stage];
     const finished = ctx.finish !== undefined;
     const params = {
       spec,
@@ -122,7 +189,6 @@ export const assembly3d = defineScene({
       material,
       finishes,
       floor,
-      light,
       stage,
       finished,
       callouts,
@@ -191,8 +257,8 @@ const groups = P.spec.groups.map(() => []);
   });
   holder.position.set(-C[0], -C[1], -C[2]);
 }
-const ground = catcher(THREE, P.spec.radius * 14, P.floor[0], P.light ? 0.22 : 0.45);
-scene.add(ground);
+const ground = catcher(THREE, P.spec.radius * 14, P.floor[0], ${theme.stage.shadow[stage]});
+scene.add(ground);${floorScript(theme)}
 const edge = new THREE.RectAreaLight(P.rim.color, 0, P.spec.radius * 0.9, P.spec.radius * 1.6);
 scene.add(edge);
 const side = new THREE.Vector3();
@@ -238,17 +304,17 @@ return (t) => {
   });
   present(scene, camera);
 };`;
-    const own = light && theme.mode !== "light";
-    const ink = light ? "#14161a" : theme.mode === "light" ? "#f8fafc" : theme.palette.ink;
-    const chip = light ? "rgba(255,255,255,.88)" : "rgba(12,16,24,.78)";
+    const ink = theme.stage.ink[stage];
+    const chip = theme.stage.chip[stage];
+    const pointer = theme.stage.follows === "look" && theme.set.body && stage !== theme.mode ? ink : theme.palette.concept;
     const css = `${BASE_CSS}
-.as-bg{position:absolute;left:0;top:0;width:${frameWidth}px;height:${frameHeight}px;background:${light && !own ? "radial-gradient(70% 40% at 50% 44%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 100%)" : light ? "radial-gradient(120% 80% at 50% 42%,#e2e5ea 0%,#c8cdd5 58%,#a9b0bb 100%)" : theme.mode === "light" ? "radial-gradient(120% 80% at 50% 42%,#1d2940 0%,#0f1729 60%,#0b1120 100%)" : tinted ? "radial-gradient(60% 34% at 50% 46%,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 100%)" : "radial-gradient(60% 34% at 50% 46%,rgba(150,180,220,.16) 0%,rgba(150,180,220,0) 100%)"}}
+.as-bg{position:absolute;left:0;top:0;width:${frameWidth}px;height:${frameHeight}px;background:${theme.stage.backdrop[stage]}}
 .as-c{position:absolute;left:0;top:0;width:${frameWidth}px;height:${frameHeight}px}
 .as-o{position:absolute;left:0;top:0;width:${frameWidth}px;height:${frameHeight}px;pointer-events:none}
-.as-l{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;box-sizing:border-box;height:${CHIP}px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:${chip};font:700 ${LABEL}px/1.1 "${theme.type.body}";color:${ink}}
-.as-k{position:absolute;left:0;top:0;height:2px;background:${theme.palette.concept};transform-origin:0 50%;opacity:0}
-.as-d{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:${theme.palette.concept};box-shadow:0 0 0 5px ${theme.palette.concept}44;opacity:0}
-.as-t{position:absolute;left:${safe.left}px;top:${picture.top}px;width:${safe.right - safe.left}px;height:${TITLE}px;display:flex;align-items:center;white-space:nowrap;font:800 ${props.title ? Math.max(LABEL, fitFont(props.title, safe.right - safe.left, 72, 0.62)) : 72}px/1.05 "${theme.type.display}";color:${ink}}`;
+.as-l{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;box-sizing:border-box;height:${CHIP}px;display:flex;align-items:center;justify-content:center;border-radius:${round(theme, 14)}px;background:${chip};font:${strong(theme, 700)} ${LABEL}px/1.1 "${theme.type.body}";color:${ink}}
+.as-k{position:absolute;left:0;top:0;height:${theme.set.body ? 4 : 2}px;background:${pointer};transform-origin:0 50%;opacity:0}
+.as-d{position:absolute;left:0;top:0;width:14px;height:14px;border-radius:${theme.shape.disc};background:${pointer};box-shadow:0 0 0 5px ${pointer}44;opacity:0}
+.as-t{position:absolute;left:${safe.left}px;top:${picture.top}px;width:${safe.right - safe.left}px;height:${TITLE}px;display:flex;align-items:center;white-space:nowrap;font:${heavy(theme, 800)} ${props.title ? Math.max(LABEL, fitFont(cased(theme, props.title, false), safe.right - safe.left, Math.round(72 * Math.min(1.3, theme.set.scale)), 0.62, theme.set.display)) : 72}px/1.05 "${theme.type.display}";${caps(theme, false)}color:${ink}}`;
     const surface = finished
       ? `<canvas class="as-c" id="${id}-c" width="${frameWidth}" height="${frameHeight}" ${CHROME}></canvas><video id="${id}-v" class="clip as-c" src="${ctx.finish}" data-start="0" data-duration="${ctx.duration}" data-track-index="0" muted playsinline ${CHROME}></video>`
       : `<canvas class="as-c" id="${id}-c" width="${frameWidth}" height="${frameHeight}" ${CHROME}></canvas>`;
@@ -256,13 +322,13 @@ return (t) => {
       .map((step, i) => {
         const callout = callouts[i];
         if (!step.label || !callout) return "";
-        const at = `left:${callout.x.toFixed(1)}px;top:${callout.y.toFixed(1)}px;width:${callout.w}px`;
-        return `<div class="as-k" id="${id}-l${i}k"></div><i class="as-d" id="${id}-l${i}d"></i><div class="as-l" id="${id}-l${i}" style="${at}">${escapeHtml(step.label)}</div>`;
+        const at = `left:${callout.x.toFixed(1)}px;top:${callout.y.toFixed(1)}px;width:${callout.w}px${callout.h === CHIP ? "" : `;height:${callout.h}px;text-align:center`}`;
+        return `<div class="as-k" id="${id}-l${i}k"></div><i class="as-d" id="${id}-l${i}d"></i><div class="as-l" id="${id}-l${i}" style="${at}">${(chips[i] ?? [step.label]).map(escapeHtml).join("<br>")}</div>`;
       })
       .join("");
     const title = props.title ? `<div class="as-t">${escapeHtml(props.title)}</div>` : "";
     const html = `<div id="${id}-s"><div class="as-bg" ${CHROME}></div>${surface}${title}<div class="as-o">${labels}</div></div>`;
-    const motion = JSON.stringify({ spec, glb: model.url, material, finishes, textures, environment: RIGS[stage].environment * ENVIRONMENT, rig: RIGS[stage], rim: { ...RIM, reach: spec.radius * 1.5, size: [spec.radius * 0.9, spec.radius * 1.6] }, width: frameWidth, height: frameHeight, fps: ctx.fps });
+    const motion = JSON.stringify({ spec, glb: model.url, material, finishes, textures, environment: rig.environment * ENVIRONMENT, rig, rim: { ...RIM, reach: spec.radius * 1.5, size: [spec.radius * 0.9, spec.radius * 1.6] }, width: frameWidth, height: frameHeight, fps: ctx.fps });
     return {
       css,
       html,

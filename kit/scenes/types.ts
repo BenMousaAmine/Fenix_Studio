@@ -22,6 +22,7 @@ export interface SceneContext {
   readonly content: Placement;
   readonly picture: Area;
   readonly safe: Area;
+  readonly behind?: boolean;
   readonly models?: ReadonlyMap<string, LoadedModel>;
   readonly finish?: string;
 }
@@ -38,7 +39,7 @@ export interface SceneMarkup {
 
 export interface SceneKind<S extends z.ZodType = z.ZodType> extends SceneType {
   readonly props: S;
-  box(props: z.output<S>, slot: Slot): Box;
+  box(props: z.output<S>, slot: Slot, theme: Theme): Box;
   render(props: z.output<S>, ctx: SceneContext): SceneMarkup;
   check?(props: z.output<S>, cueCounts: Readonly<Record<string, number>>): readonly string[];
 }
