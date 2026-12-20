@@ -1,0 +1,86 @@
+[
+ {
+  "id": "serena",
+  "name": "Serena",
+  "note": {
+   "en": "Woman, warm and gentle",
+   "it": "Donna, calda e gentile",
+   "fr": "Femme, chaleureuse et douce"
+  },
+  "samples": {
+   "it": "serena-it.mp3",
+   "en": "serena-en.mp3",
+   "fr": "serena-fr.mp3"
+  }
+ },
+ {
+  "id": "vivian",
+  "name": "Vivian",
+  "note": {
+   "en": "Woman, bright and lively",
+   "it": "Donna, brillante e vivace",
+   "fr": "Femme, vive et lumineuse"
+  },
+  "samples": {
+   "it": "vivian-it.mp3",
+   "en": "vivian-en.mp3",
+   "fr": "vivian-fr.mp3"
+  }
+ },
+ {
+  "id": "sohee",
+  "name": "Sohee",
+  "note": {
+   "en": "Woman, warm and expressive",
+   "it": "Donna, calda ed espressiva",
+   "fr": "Femme, chaleureuse et expressive"
+  },
+  "samples": {
+   "it": "sohee-it.mp3",
+   "en": "sohee-en.mp3",
+   "fr": "sohee-fr.mp3"
+  }
+ },
+ {
+  "id": "ryan",
+  "name": "Ryan",
+  "note": {
+   "en": "Man, energetic and rhythmic",
+   "it": "Uomo, energico e ritmato",
+   "fr": "Homme, énergique et rythmé"
+  },
+  "samples": {
+   "it": "ryan-it.mp3",
+   "en": "ryan-en.mp3",
+   "fr": "ryan-fr.mp3"
+  }
+ },
+ {
+  "id": "aiden",
+  "name": "Aiden",
+  "note": {
+   "en": "Man, sunny and clear",
+   "it": "Uomo, solare e chiaro",
+   "fr": "Homme, solaire et clair"
+  },
+  "samples": {
+   "it": "aiden-it.mp3",
+   "en": "aiden-en.mp3",
+   "fr": "aiden-fr.mp3"
+  }
+ },
+ {
+  "id": "uncle_fu",
+  "name": "Fu",
+  "note": {
+   "en": "Man, mature and deep",
+   "it": "Uomo, maturo e profondo",
+   "fr": "Homme, mûr et grave"
+  },
+  "samples": {
+   "it": "uncle-fu-it.mp3",
+   "en": "uncle-fu-en.mp3",
+   "fr": "uncle-fu-fr.mp3"
+  }
+ }
+]
