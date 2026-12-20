@@ -27,8 +27,8 @@ test("a small text block sits high enough to leave no empty top, a tall one stay
 });
 
 test("a short headline grows line by line until it fills the width", () => {
-  const short = headline.box(headline.props.parse({ states: ["Nasce\nblu."] }), "full");
-  const long = headline.box(headline.props.parse({ states: ["Tanti pezzi,\nun solo fascio\ndi luce"] }), "full");
+  const short = headline.box(headline.props.parse({ states: ["Nasce\nblu."] }), "full", neutral);
+  const long = headline.box(headline.props.parse({ states: ["Tanti pezzi,\nun solo fascio\ndi luce"] }), "full", neutral);
   assert.equal(short.width, 636);
   assert.ok(short.height >= 2 * 150, `two lines of ${short.height / 2} px`);
   assert.ok(long.height > short.height * 0.7);

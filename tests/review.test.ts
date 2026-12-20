@@ -43,3 +43,10 @@ test("a video without footage is judged on what moves, not on cuts or the speake
   const still = assess({ duration: 15, footage: false, beats: [1.8, 2.4], shots, captions: [] }, [], null, null);
   assert.deepEqual(still.issues.map((issue) => issue.code), ["first_beat_late", "still_too_long"]);
 });
+
+test("what only a new take can fix is said, not sent back to the director", () => {
+  const measure = { shots: [{ index: 0, start: 0, end: 1.2, layout: "speaker", kind: null, surround: false, times: [0.5], composition: null, face: { share: 0.9, eyes: 0.6 } }], texts: [], motion: { seconds3d: 0, shots3d: 0, per15: null, still: 1, closeups: [] }, colour: { families: [], hues: 0 }, version: 1, frame: [1080, 1920], safe: { top: 0, bottom: 1, left: 0, right: 1 }, estimated: [] } as const;
+  const level = (tooClose: boolean): string[] => assess({ duration: 2.4, shots: [shot(0, 1.2), shot(1.2, 2.4)], captions: [] }, [], -14, null, measure, tooClose).issues.filter((issue) => issue.area === "composition").map((issue) => `${issue.code} ${issue.level}`);
+  assert.deepEqual(level(false), ["face_big block", "eyes_off block"]);
+  assert.deepEqual(level(true), ["face_big warn", "eyes_off warn"]);
+});

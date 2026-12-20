@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 import { GUIDES_DIR, sceneGuides } from "../kit/catalog/guides.ts";
 import { sceneKinds } from "../kit/scenes/index.ts";
 import { launch, ownDesk, readEvents, sharedDesk } from "../studio/lib/crew/launch.ts";
-import { CHAINS, deskOf, judge, notesFile, readCrew, readJudgement, route, serve, turn, waves, work, type Crew, type Tally } from "../studio/lib/crew/pipeline.ts";
+import { LOOK_NAMES as KIT_LOOKS } from "../kit/theme/looks/index.ts";
+import { parsePlan } from "../kit/plan/schema.ts";
+import { chooseLook, forgetLook, LOOK_NAMES, planLook, readLook } from "../studio/lib/crew/looks.ts";
+import { CHAINS, decideLook, deskOf, judge, notesFile, readCrew, readJudgement, route, serve, turn, waves, work, type Crew, type Tally } from "../studio/lib/crew/pipeline.ts";
 import { builtins, ROLES, takes, together, type Role, type RoleContext } from "../studio/lib/crew/roles.ts";
 
 const FAKE = fileURLToPath(new URL("./fixtures/fake-claude.mjs", import.meta.url));
@@ -49,7 +52,9 @@ test("every department names guides that exist and tools it may use", async () =
     assert.ok(role.model.length > 0);
   }
   assert.deepEqual(builtins(ROLES.director), ["Read", "Edit", "Write", "Glob", "Grep", "Bash"]);
-  assert.deepEqual(CHAINS["3d"], [["writer"], ["modeller"], ["director"], ["cinematographer"], ["critic"]]);
+  assert.deepEqual(CHAINS["3d"], [["writer"], ["art-director", "modeller"], ["director"], ["cinematographer"], ["critic"]]);
+  assert.deepEqual(CHAINS.footage, [["writer"], ["art-director"], ["colorist"], ["director"], ["cinematographer"], ["critic"]]);
+  for (const step of Object.values(CHAINS).flat()) for (const a of step) for (const b of step) if (a !== b) assert.ok(together(ROLES[a as keyof typeof ROLES], ROLES[b as keyof typeof ROLES]), `${a} and ${b} write the same files`);
   assert.equal(ROLES.modeller.asked, true);
   assert.ok(!ROLES.director.tools.some((tool) => tool.includes("cad")) && !ROLES.director.system(CONTEXT).includes("build123d"));
   assert.equal(ROLES.cinematographer.model, "sonnet");
@@ -235,10 +240,78 @@ test("the judging stops after two rounds and says what is left", async (t) => {
   assert.equal(judgement?.sent.length, 2);
   assert.deepEqual(judgement?.open.map((item) => item.owner), ["director"]);
   assert.equal((await calls(team.dir)).length, 8);
+  const fixes = async (): Promise<(string | null)[]> => (await calls(team.dir)).filter((call) => call.message.includes("These defects are yours")).map((call) => call.resume);
+  assert.notEqual((await fixes())[1], null);
+  const ledger = JSON.parse(await readFile(path.join(team.dir, "crew.json"), "utf8")) as { roles: Record<string, { context: number }> };
+  ledger.roles["director"]!.context = 90_000;
+  await writeFile(path.join(team.dir, "crew.json"), JSON.stringify(ledger));
+  await judge(team, "brief");
+  assert.deepEqual((await fixes()).slice(2), [null, null]);
   assert.deepEqual([...route(team, []).send], []);
 });
 
 test("without a sheet to look at there is no judgement", async (t) => {
   const team: Crew = { ...(await crew(t, [fake("critic", ["critique.json"], false)], [["critic"]])), inspect: async () => null };
   assert.equal(await judge(team, "brief"), null);
+});
+
+async function story(dir: string, look: unknown = { mood: "warm light" }): Promise<void> {
+  await writeFile(path.join(dir, "scenario.json"), JSON.stringify({ beats: [{ from: 0, to: 2 }], look }));
+}
+
+test("Studio knows the same looks as the kit, and writes them the way a plan wants", () => {
+  assert.deepEqual(LOOK_NAMES, KIT_LOOKS);
+  const look = planLook({ preset: "warm", mode: null, background: null, accent: "#1D4A29" });
+  assert.deepEqual(look, { preset: "warm", accent: "#1D4A29" });
+  assert.equal(parsePlan({ version: 1, title: "t", duration: 1, look, shots: [{ at: 0, layout: "full", scene: "a" }] }).look?.preset, "warm");
+});
+
+test("the art director proposes once there is a story, and only if nobody decided before", async (t) => {
+  const team = await crew(t, [ROLES["art-director"]], [["art-director"]]);
+  const rules = [{ match: "Choose the look", files: { "crew/look.json": { preset: "warm" }, "crew/look.md": "A plant lives at home.\nNot technical." } }];
+  await mkdir(path.join(team.dir, "crew"), { recursive: true });
+  await writeFile(path.join(team.dir, "fake.json"), JSON.stringify(rules));
+  assert.equal(await decideLook(team), null);
+  await story(team.dir);
+  const running = await decideLook(team);
+  assert.ok(running);
+  await running.done;
+  assert.deepEqual(await readLook(team.dir), { by: "art-director", current: { preset: "warm", mode: null, background: null, accent: null }, proposed: "warm", why: "A plant lives at home.\nNot technical." });
+  assert.equal(await decideLook(team), null);
+  assert.equal((await calls(team.dir)).length, 1);
+  assert.equal((await readCrew(team.dir))?.roles["art-director"]?.status, "done");
+});
+
+test("the choice of the person wins over the proposal and can be taken back", async (t) => {
+  const { dir } = await crew(t, [], []);
+  await story(dir);
+  await mkdir(path.join(dir, "crew"), { recursive: true });
+  await writeFile(path.join(dir, "crew", "look.json"), JSON.stringify({ preset: "warm", accent: "#1D4A29" }));
+  await chooseLook(dir, { accent: "#5B1038" });
+  assert.deepEqual((await readLook(dir)).current, { preset: "warm", mode: null, background: null, accent: "#5B1038" });
+  await chooseLook(dir, { preset: "technical" });
+  const chosen = await readLook(dir);
+  assert.deepEqual([chosen.by, chosen.proposed, chosen.current], ["person", "warm", { preset: "technical", mode: null, background: null, accent: null }]);
+  await forgetLook(dir);
+  assert.equal((await readLook(dir)).by, "art-director");
+});
+
+test("an old scenario keeps the colours it had, and a broken proposal counts for nothing", async (t) => {
+  const { dir } = await crew(t, [], []);
+  await story(dir, { mode: "light", background: "#F3E8D6", accent: "#C96F4A", mood: "warm" });
+  await mkdir(path.join(dir, "crew"), { recursive: true });
+  await writeFile(path.join(dir, "crew", "look.json"), JSON.stringify({ preset: "brutal" }));
+  assert.deepEqual(await readLook(dir), { by: "scenario", current: { preset: null, mode: "light", background: "#F3E8D6", accent: "#C96F4A" }, proposed: null, why: "" });
+  await writeFile(path.join(dir, "crew", "look.json"), "{");
+  assert.equal((await readLook(dir)).by, "scenario");
+});
+
+test("the director is told the look and does not choose it, the writer gives only a mood", () => {
+  const look = { pick: { preset: "technical" as const, mode: null, background: null, accent: null }, chosen: true };
+  const told = ROLES.director.system({ ...CONTEXT, look });
+  assert.ok(told.includes('put exactly "look": {"preset":"technical"} in plan.json and no "color" in any scene'));
+  assert.ok(told.includes("decided by the person"));
+  assert.ok(ROLES.director.system(CONTEXT).includes("pick the preset that fits the subject"));
+  assert.ok(!ROLES.writer.system(CONTEXT).includes("#RRGGBB"));
+  assert.ok(takes(ROLES["art-director"], "colour", null) && takes(ROLES["art-director"], "typography", "fonts_many") && !takes(ROLES["art-director"], "typography", null));
 });

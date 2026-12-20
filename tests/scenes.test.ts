@@ -9,6 +9,7 @@ import { parsePlan } from "../kit/plan/schema.ts";
 import { parseTranscript } from "../kit/plan/transcript.ts";
 import { sceneKinds } from "../kit/scenes/index.ts";
 import { themeFor } from "../kit/theme/look.ts";
+import { LOOK_NAMES } from "../kit/theme/looks/index.ts";
 import { animator } from "../kit/scenes/kit.ts";
 import { neutral } from "../kit/theme/neutral.ts";
 import { FENIX_BLOCKS } from "../kit/catalog/fenix.ts";
@@ -33,7 +34,9 @@ test("every scene kind has a sample in the catalog or the example plans", () => 
 
 const cream = themeFor({ mode: "light", background: "#F3E8D6", accent: "#C96F4A" });
 
-for (const theme of [neutral, cream]) for (const [name, kind] of sceneKinds) {
+const presets = LOOK_NAMES.flatMap((preset) => [themeFor({ preset }), { ...themeFor({ preset, mode: themeFor({ preset }).mode === "light" ? "dark" : "light" }), name: `${preset}, other mode` }]);
+
+for (const theme of [neutral, cream, ...presets]) for (const [name, kind] of sceneKinds) {
   test(`${name} renders valid markup and script (${theme.name})`, () => {
     const cues = Object.fromEntries(Object.entries(kind.cues).map(([cue, spec]) => [cue, spec.many ? [0.5, 0.9] : [0.5]]));
     const id = `scene-${name}`;
@@ -48,7 +51,7 @@ for (const theme of [neutral, cream]) for (const [name, kind] of sceneKinds) {
       duration: 2,
       theme,
       cues,
-      box: kind.box(parsed, slot),
+      box: kind.box(parsed, slot, theme),
       picture: slot === "panel" ? { left: 0, top: 0, right: 1080, bottom: neutral.panel.minHeight } : pictureArea(300),
       safe: slot === "panel" ? { left: 0, top: 0, right: 1080, bottom: neutral.panel.minHeight } : { left: 132, top: 300, right: 768, bottom: 1236 },
       content: { x: 130, y: 300, scale: 0.93 },

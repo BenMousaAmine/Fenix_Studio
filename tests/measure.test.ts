@@ -183,4 +183,10 @@ test("the size of a text comes from the height of its ink", { skip: !existsSync(
   });
   const [seen] = await look(t, [{ image, texts: [{ box: [200, 1000, 480, 1050], text: "LED" }, { box: [200, 1000, 480, 1050], text: "Lente" }, { box: [200, 1000, 480, 1050], text: "pagina" }, { box: [560, 1000, 840, 1110], text: "Due righe qui" }, { box: [200, 1200, 480, 1250], text: "vuoto" }] }]);
   assert.deepEqual(seen?.texts, [{ size: 39.9, lines: 1, hue: null }, { size: 39.9, lines: 1, hue: null }, { size: 31.1, lines: 1, hue: null }, { size: 39.9, lines: 2, hue: null }, null]);
+  const soft = ppm(1080, 1920, (x, y) => {
+    const near = Math.max(0, 1 - Math.hypot((x - 340) / 90, (y - 1025) / 24));
+    return pill.map((value, i) => Math.round(value + (white[i]! - value) * near)) as unknown as typeof pill;
+  });
+  const [blurred] = await look(t, [{ image: soft, texts: [{ box: [200, 1000, 480, 1050], text: "Sfocato" }] }]);
+  assert.deepEqual(blurred?.texts, [null]);
 });
