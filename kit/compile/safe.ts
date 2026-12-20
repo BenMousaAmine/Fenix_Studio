@@ -119,8 +119,20 @@ export function fit(
 const CAPTION_EM = 0.68;
 const CAPTION_CHROME = 60;
 
-export function captionWidth(text: string, size: number): number {
-  return [...text].length * CAPTION_EM * size + CAPTION_CHROME;
+export function captionWidth(text: string, size: number, em = CAPTION_EM): number {
+  return [...text].length * em * size + CAPTION_CHROME;
+}
+
+export function captionRoom(centerY: number, height: number, bands: readonly Band[]): { left: number; right: number } {
+  const top = centerY - height / 2;
+  const bottom = centerY + height / 2;
+  const touched = bands.filter((band) => band.bottom > top && band.top < bottom);
+  return (
+    allowedX(bands, top, bottom) ??
+    (touched.length > 0
+      ? { left: Math.max(...touched.map((b) => b.left)), right: Math.min(...touched.map((b) => b.right)) }
+      : { left: 0, right: CANVAS.width })
+  );
 }
 
 export function placeCaption(
@@ -129,18 +141,12 @@ export function placeCaption(
   centerY: number,
   height: number,
   bands: readonly Band[],
+  em = CAPTION_EM,
 ): { center: number; size: number } {
-  const top = centerY - height / 2;
-  const bottom = centerY + height / 2;
-  const touched = bands.filter((band) => band.bottom > top && band.top < bottom);
-  const xs =
-    allowedX(bands, top, bottom) ??
-    (touched.length > 0
-      ? { left: Math.max(...touched.map((b) => b.left)), right: Math.min(...touched.map((b) => b.right)) }
-      : { left: 0, right: CANVAS.width });
+  const xs = captionRoom(centerY, height, bands);
   const room = xs.right - xs.left;
-  const fitted = captionWidth(text, size) <= room ? size : Math.max(36, Math.floor((room - CAPTION_CHROME) / ([...text].length * CAPTION_EM)));
-  const width = Math.min(captionWidth(text, fitted), room);
+  const fitted = captionWidth(text, size, em) <= room ? size : Math.max(36, Math.floor((room - CAPTION_CHROME) / ([...text].length * em)));
+  const width = Math.min(captionWidth(text, fitted, em), room);
   const center = Math.min(Math.max(CANVAS.width / 2, xs.left + width / 2), xs.right - width / 2);
   return { center: Math.round(center), size: fitted };
 }

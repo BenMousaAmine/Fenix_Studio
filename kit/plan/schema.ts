@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOOK_NAMES } from "../theme/looks/index.ts";
 import { PlanError, zodIssues } from "./errors.ts";
 
 const wordIndex = z.int().nonnegative();
@@ -18,23 +19,22 @@ export const SceneId = z.string().regex(/^[a-z][a-z0-9-]*$/, {
   error: "use lowercase letters, digits and dashes, starting with a letter",
 });
 
+export const Transition = z.enum(["cut", "look", "zoom", "whip", "push", "wipe", "flash"]);
+
+const opening = { at: TimeRef, transition: Transition.optional() };
+const framing = { zoom: z.number().min(1).max(1.5).default(1), push: z.number().min(0).max(0.2).default(0) };
+
 export const Shot = z.discriminatedUnion("layout", [
-  z.strictObject({ at: TimeRef, layout: z.literal("split"), scene: SceneId }),
-  z.strictObject({ at: TimeRef, layout: z.literal("full"), scene: SceneId }),
-  z.strictObject({
-    at: TimeRef,
-    layout: z.literal("speaker"),
-    zoom: z.number().min(1).max(1.5).default(1),
-    push: z.number().min(0).max(0.2).default(0),
-  }),
-  z.strictObject({
-    at: TimeRef,
-    layout: z.literal("behind"),
-    scene: SceneId,
-    zoom: z.number().min(1).max(1.5).default(1),
-    push: z.number().min(0).max(0.2).default(0),
-  }),
+  z.strictObject({ ...opening, layout: z.literal("split"), scene: SceneId }),
+  z.strictObject({ ...opening, layout: z.literal("card"), scene: SceneId }),
+  z.strictObject({ ...opening, layout: z.literal("full"), scene: SceneId }),
+  z.strictObject({ ...opening, layout: z.literal("inset"), scene: SceneId }),
+  z.strictObject({ ...opening, layout: z.literal("speaker"), ...framing }),
+  z.strictObject({ ...opening, layout: z.literal("lower"), title: z.string().min(1).max(40), note: z.string().min(1).max(60).optional(), ...framing }),
+  z.strictObject({ ...opening, layout: z.literal("behind"), scene: SceneId, ...framing }),
 ]);
+
+export const CaptionStyle = z.enum(["label", "look", "active", "kinetic", "subtitle"]);
 
 export const Cue = z.union([TimeRef, z.array(TimeRef).min(1)], {
   error: "expected a time or a list of times",
@@ -82,7 +82,8 @@ export const Narration = z.strictObject({ audio: z.string().min(1), words: z.str
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, { error: "use a hex colour like #2EE6D6" });
 
 export const Look = z.strictObject({
-  mode: z.enum(["dark", "light"]).default("dark"),
+  preset: z.enum(LOOK_NAMES).optional(),
+  mode: z.enum(["dark", "light"]).optional(),
   background: Hex.optional(),
   accent: Hex.optional(),
 });
@@ -97,15 +98,21 @@ export const Plan = z.strictObject({
   narration: Narration.optional(),
   duration: z.number().positive().max(600).optional(),
   look: Look.optional(),
+  cover: TimeRef.optional(),
+  finish: z.enum(["raster", "eevee", "cycles"]).optional(),
   music: Music.optional(),
   scenes: z.record(SceneId, Scene).default({}),
   shots: z.array(Shot).min(1),
   captions: z.array(Caption).default([]),
+  captionStyle: CaptionStyle.default("label"),
+  punch: z.boolean().default(false),
   sfx: z.array(Sfx).default([]),
 });
 
 export type TimeRef = z.output<typeof TimeRef>;
 export type Shot = z.output<typeof Shot>;
+export type Transition = z.output<typeof Transition>;
+export type CaptionStyle = z.output<typeof CaptionStyle>;
 export type Scene = z.output<typeof Scene>;
 export type Tone = z.output<typeof Tone>;
 export type Platform = z.output<typeof Platform>;

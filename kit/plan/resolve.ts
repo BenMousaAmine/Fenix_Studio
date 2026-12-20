@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { PlanError, zodIssues, type Issue } from "./errors.ts";
-import type { Input, Music, Plan, Platform, Shot, TimeRef, Tone } from "./schema.ts";
+import { punchIn } from "./punch.ts";
+import type { CaptionStyle, Input, Music, Plan, Platform, Shot, TimeRef, Tone, Transition } from "./schema.ts";
 import type { Word } from "./transcript.ts";
 
 export type Slot = "panel" | "full";
@@ -34,6 +35,10 @@ export interface ResolvedShot {
   readonly scene: string | null;
   readonly zoom: number;
   readonly push: number;
+  readonly transition?: Transition;
+  readonly lower?: { readonly title: string; readonly note: string | null };
+  readonly punch?: number;
+  readonly centred?: true;
 }
 
 export interface ResolvedScene {
@@ -45,6 +50,12 @@ export interface ResolvedScene {
   readonly start: number;
   readonly end: number;
   readonly behind: boolean;
+  readonly inset?: true;
+}
+
+export interface SpokenWord {
+  readonly text: string;
+  readonly at: number;
 }
 
 export interface ResolvedCaption {
@@ -52,6 +63,8 @@ export interface ResolvedCaption {
   readonly end: number;
   readonly text: string;
   readonly tone: Tone;
+  readonly words?: readonly SpokenWord[];
+  readonly closes?: boolean;
 }
 
 export interface ResolvedSfx {
@@ -72,6 +85,8 @@ export interface ResolvedPlan {
   readonly scenes: readonly ResolvedScene[];
   readonly captions: readonly ResolvedCaption[];
   readonly sfx: readonly ResolvedSfx[];
+  readonly cover?: number;
+  readonly captionStyle?: CaptionStyle;
 }
 
 interface SceneUse {
@@ -85,8 +100,10 @@ const CAPTION_LEAD_FRAMES = 2;
 const CAPTION_PAUSE = 0.45;
 const CAPTION_LINGER = 0.25;
 const CAPTION_LAST = 2;
+const SENTENCE_GAP = 0.25;
 
 const SLOT_LABEL: Record<Slot, string> = { panel: "split shots", full: "full shots" };
+const FULL_SLOT: ReadonlySet<Layout> = new Set(["full", "behind", "inset"]);
 
 function normalize(text: string): string {
   return text.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -94,6 +111,19 @@ function normalize(text: string): string {
 
 function captionText(words: readonly Word[]): string {
   return words.map((word) => word.text.replace(/[.,;:]+$/u, "")).join(" ");
+}
+
+function timedWords(text: string, spoken: readonly Word[], toFrame: (seconds: number) => number): SpokenWord[] {
+  const shown = text.split(/\s+/).filter(Boolean);
+  if (shown.length === spoken.length) return shown.map((word, i) => ({ text: word, at: toFrame(spoken[i]!.start) }));
+  const [start, end] = [spoken[0]!.start, spoken.at(-1)!.end];
+  const letters = shown.reduce((sum, word) => sum + word.length, 0);
+  let before = 0;
+  return shown.map((word) => {
+    const at = toFrame(start + ((end - start) * before) / letters);
+    before += word.length;
+    return { text: word, at };
+  });
 }
 
 export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
@@ -160,11 +190,8 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
     issues.push({ path: "duration", message: "only for plans without input: the voice sets the length" });
   }
   plan.shots.forEach((shot, i) => {
-    if ((shot.layout === "speaker" || shot.layout === "behind") && !plan.input) {
+    if (shot.layout !== "split" && shot.layout !== "full" && !plan.input) {
       issues.push({ path: `shots[${i}].layout`, message: `a ${shot.layout} shot needs an input video` });
-    }
-    if (shot.layout === "behind" && plan.input && !plan.input.person) {
-      issues.push({ path: `shots[${i}].layout`, message: "a behind shot needs input.person, the speaker cut out (prepare with --matte)" });
     }
   });
   const shotsOk = issues.length === 0;
@@ -172,13 +199,17 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
   const shots: ResolvedShot[] = plan.shots.map((shot, i) => {
     const start = starts[i] ?? 0;
     const end = starts[i + 1] ?? frames;
+    const opened = shot.transition && shot.transition !== "cut" && i > 0 ? { transition: shot.transition } : {};
     if (shot.layout === "speaker") {
-      return { start, end, layout: shot.layout, scene: null, zoom: shot.zoom, push: shot.push };
+      return { start, end, layout: shot.layout, scene: null, zoom: shot.zoom, push: shot.push, ...opened };
+    }
+    if (shot.layout === "lower") {
+      return { start, end, layout: shot.layout, scene: null, zoom: shot.zoom, push: shot.push, ...opened, lower: { title: shot.title, note: shot.note ?? null } };
     }
     if (shot.layout === "behind") {
-      return { start, end, layout: shot.layout, scene: shot.scene, zoom: shot.zoom, push: shot.push };
+      return { start, end, layout: shot.layout, scene: shot.scene, zoom: shot.zoom, push: shot.push, ...opened };
     }
-    return { start, end, layout: shot.layout, scene: shot.scene, zoom: 1, push: 0 };
+    return { start, end, layout: shot.layout, scene: shot.scene, zoom: 1, push: 0, ...opened };
   });
 
   const uses = new Map<string, SceneUse>();
@@ -189,7 +220,7 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
       issues.push({ path: `shots[${i}].scene`, message: `unknown scene "${shot.scene}" (defined: ${defined})` });
       return;
     }
-    const slot: Slot = shot.layout === "full" || shot.layout === "behind" ? "full" : "panel";
+    const slot: Slot = FULL_SLOT.has(shot.layout) ? "full" : "panel";
     const use = uses.get(shot.scene);
     if (use) {
       use.slots.add(slot);
@@ -216,7 +247,7 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
     const [slot = "panel", ...otherSlots] = [...use.slots];
     if (otherSlots.length > 0) {
       issues.push({ path, message: "shown by both split and full shots: a scene has one size, define one scene per layout" });
-    } else if (use.layouts.has("full") && use.layouts.has("behind")) {
+    } else if (use.layouts.has("behind") && use.layouts.size > 1) {
       issues.push({ path, message: "shown by both full and behind shots: define one scene for each" });
     } else if (!type.slots.includes(slot)) {
       const fits = type.slots.map((s) => SLOT_LABEL[s]).join(" or ");
@@ -274,10 +305,11 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
       start: use.start,
       end: use.end,
       behind: use.layouts.has("behind"),
+      ...(use.layouts.has("inset") ? { inset: true } : {}),
     });
   }
 
-  const openCaptions: { start: number; spokenEnd: number; nextWord: number; text: string; tone: Tone }[] = [];
+  const openCaptions: { start: number; spokenEnd: number; nextWord: number; text: string; tone: Tone; words?: readonly SpokenWord[]; closes?: boolean }[] = [];
   let covered = -1;
   let coveredBy = -1;
   plan.captions.forEach((caption, i) => {
@@ -303,12 +335,14 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
     const start = inVideo(Math.max(0, toFrame(firstWord.start) - CAPTION_LEAD_FRAMES), path);
     if (start === null) return;
     const previous = openCaptions.at(-1);
+    const text = caption.text ?? captionText(spoken);
     openCaptions.push({
       start: previous ? Math.max(start, previous.start + 1) : start,
       spokenEnd: spoken.at(-1)?.end ?? firstWord.end,
       nextWord: ctx.words[last + 1]?.start ?? Number.POSITIVE_INFINITY,
-      text: caption.text ?? captionText(spoken),
+      text,
       tone: caption.tone,
+      ...(plan.captionStyle === "label" ? {} : { words: timedWords(text, spoken, toFrame), closes: /[.!?:]$/u.test(spoken.at(-1)?.text ?? "") || /[.!?:]$/u.test(text) || (ctx.words[last + 1]?.start ?? Infinity) - (spoken.at(-1)?.end ?? 0) > SENTENCE_GAP }),
     });
   });
   const captions: ResolvedCaption[] = openCaptions.map(({ spokenEnd, nextWord, ...caption }, i) => {
@@ -332,6 +366,8 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
     issues.push({ path: "music.track", message: `unknown track "${plan.music.track}" (library: ${[...ctx.tracks].join(", ") || "empty"})` });
   }
 
+  const cover = plan.cover === undefined ? null : time(plan.cover, "cover");
+
   if (issues.length > 0) throw new PlanError("plan", issues);
 
   return {
@@ -341,9 +377,11 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
     platforms: [...new Set(plan.platforms)],
     input: plan.input ?? null,
     music: plan.music ?? null,
-    shots,
+    shots: plan.punch ? punchIn(shots, captions, fps).map((shot) => ({ ...shot, centred: true })) : shots,
     scenes,
     captions,
     sfx,
+    ...(plan.captionStyle === "label" ? {} : { captionStyle: plan.captionStyle }),
+    ...(cover === null ? {} : { cover }),
   };
 }

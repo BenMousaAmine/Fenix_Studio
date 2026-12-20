@@ -17,10 +17,10 @@ export interface CaptionClip {
 
 const BAND = 200;
 
-function captionY(shot: ResolvedShot, view: ShotView | undefined, theme: Theme): number | null {
+export function captionY(shot: ResolvedShot, view: ShotView | undefined, theme: Theme): number | null {
   const { y, height, seamGap } = theme.caption;
-  if (shot.layout === "split") return (view?.panel ?? theme.panel.minHeight) + seamGap + height / 2;
-  if (shot.layout === "full") return y.full;
+  if (shot.layout === "split" || shot.layout === "card") return (view?.panel ?? theme.panel.minHeight) + (shot.layout === "card" ? seamGap * 2 : seamGap) + height / 2;
+  if (shot.layout === "full" || shot.layout === "inset") return y.full;
   const face = view?.face;
   if (!face) return y.speaker;
   const forehead = face.eyes - (face.eyes - face.top) / 2;
@@ -46,7 +46,7 @@ export function placeCaptions(
       const placed = captionY(shot, views[k], theme);
       if (placed === null) warnings.push(`caption "${caption.text}" covers the face in shots[${k}]`);
       const y = placed ?? theme.caption.y.speaker;
-      const { center, size } = placeCaption(caption.text, theme.caption.size, y, theme.caption.height, bands);
+      const { center, size } = placeCaption(caption.text, theme.caption.size, y, theme.caption.height, bands, theme.caption.wide);
       const last = clips.at(-1);
       if (last && last.end === start && last.y === y && last.center === center && last.size === size && last.text === caption.text && last.tone === caption.tone) {
         clips[clips.length - 1] = { ...last, end };
@@ -58,19 +58,28 @@ export function placeCaptions(
   return { clips, warnings };
 }
 
-export function captionsComposition(clips: readonly CaptionClip[], theme: Theme, fps: number): string {
+export function captionCss(theme: Theme, band: number): string {
   const c = theme.caption;
   const tones = Object.entries(c.tones)
-    .map(([tone, color]) => `.cap b.${tone}{color:${color}}`)
+    .map(([tone, color]) => `.cap b.${tone}{color:${color}${c.fills ? `;background:${c.fills[tone as Tone]}` : ""}}`)
     .join("\n");
-  const css = `.cap{position:absolute;left:0;width:${CANVAS.width}px;height:${BAND}px;display:flex;align-items:center;justify-content:center}
-.cap b{display:inline-block;font:${c.weight} ${c.size}px/${c.lineHeight} "${c.font}",sans-serif;${c.uppercase ? "text-transform:uppercase;" : ""}letter-spacing:${c.letterSpacing};color:${c.color};background:${c.box};border:${c.border};border-radius:${c.radius}px;padding:${c.padding};box-shadow:${c.shadow};white-space:nowrap}
+  return `.cap{position:absolute;left:0;width:${CANVAS.width}px;height:${band}px;display:flex;align-items:center;justify-content:center}
+.cap b{display:inline-block;font:${c.weight} ${c.size}px/${c.lineHeight} "${c.font}",sans-serif;${c.uppercase ? "text-transform:uppercase;" : ""}letter-spacing:${c.letterSpacing};color:${c.color};background:${c.box};border:${c.border};border-radius:${c.radius}px;padding:${c.padding};box-shadow:${c.shadow};${c.extra}white-space:nowrap}
 ${tones}`;
+}
+
+export function captionsComposition(clips: readonly CaptionClip[], theme: Theme, fps: number): string {
+  const css = captionCss(theme, BAND);
+  const c = theme.caption;
   const html = clips
     .map(
       (clip, i) =>
         `<div id="cap-${i}" class="clip cap" data-start="${seconds(clip.start, fps)}" data-duration="${seconds(clip.end - clip.start, fps)}" data-track-index="0" style="top:${clip.y - BAND / 2}px;left:${clip.center - CANVAS.width / 2}px"><b class="${clip.tone}"${clip.size === theme.caption.size ? "" : ` style="font-size:${clip.size}px"`}>${escapeHtml(clip.text)}</b></div>`,
     )
     .join("\n");
-  return composition({ id: "captions", height: CANVAS.height, theme, css, html, script: "" });
+  const rest = c.enter ? Object.fromEntries(Object.keys(c.enter.from).map((key) => [key, key.startsWith("scale") || key === "opacity" ? 1 : 0])) : {};
+  const script = c.enter
+    ? clips.map((clip, i) => `tl.fromTo("#cap-${i} b", ${JSON.stringify(c.enter!.from)}, ${JSON.stringify({ ...rest, duration: c.enter!.seconds, ease: c.enter!.ease, immediateRender: false })}, ${seconds(clip.start, fps)});`).join("\n")
+    : "";
+  return composition({ id: "captions", height: CANVAS.height, theme, css, html, script });
 }
