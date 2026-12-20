@@ -1,0 +1,42 @@
+Fenix Studio media tools: third-party notices
+
+hdr.py (HDR to SDR tone mapping), face_track.py (face tracking) and matte.py (speaker cutout) are
+adapted from ghost-editor, scripts/grade_lib.py, scripts/face_track.py and scripts/matte.py.
+
+  MIT License
+
+  Copyright (c) 2026 kurbaitaev
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+models/face_detection_yunet_2023mar.onnx is the YuNet face detector from
+opencv/opencv_zoo (models/face_detection_yunet), MIT License.
+
+matte.py downloads the BiRefNet-portrait model (code and weights) from huggingface.co/ZhengPeng7/BiRefNet-portrait,
+MIT License, at first use.
+
+cad.py runs model scripts with build123d (Apache-2.0, https://github.com/gumyr/build123d), installed in its own
+Python environment and not shipped with Fenix Studio; build123d uses OCCT through nanocct (LGPL-2.1 with the OCCT
+exception). blender_finish.py is a script for Blender (GPL-2.0-or-later, https://www.blender.org), which runs as a
+separate program installed by the user; renders made with Blender belong to the user. The built-in drone model in
+kit/assets/models/drone is made by kit/cad/drone.py and is part of Fenix Studio.
+
+speak.py makes voices with mlx-audio (MIT, https://github.com/Blaizzy/mlx-audio) and the model Qwen3-TTS-12Hz-1.7B-CustomVoice
+(Apache-2.0, Alibaba Cloud, converted by mlx-community), both installed on the user's computer and not shipped with
+Fenix Studio. The samples in kit/assets/voices were made with that model.

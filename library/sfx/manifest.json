@@ -1,0 +1,107 @@
+{
+  "ding-1": {
+    "file": "ding-1.wav",
+    "onset": 0.0005,
+    "duration": 0.8853,
+    "source": "https://mixkit.co/free-sound-effects/notification/ #2870 Correct answer tone",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "impact-2": {
+    "file": "impact-2.wav",
+    "onset": 0.0011,
+    "duration": 1.2,
+    "source": "https://mixkit.co/free-sound-effects/impact/ #788 Big cinematic impact",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "marker-scribble": {
+    "file": "marker-scribble.wav",
+    "onset": 0.0044,
+    "duration": 0.5426,
+    "source": "https://mixkit.co/free-sound-effects/paper/ #2369 Writing scribble on paper",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "pencil-write": {
+    "file": "pencil-write.wav",
+    "onset": 0.0099,
+    "duration": 1.8659,
+    "source": "https://mixkit.co/free-sound-effects/paper/ #3194 Writing pencil",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "pop-1": {
+    "file": "pop-1.wav",
+    "onset": 0.0099,
+    "duration": 0.2191,
+    "source": "https://mixkit.co/free-sound-effects/pop/ #2925 Soap bubble sound",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "pop-2": {
+    "file": "pop-2.wav",
+    "onset": 0.0098,
+    "duration": 0.049,
+    "source": "https://mixkit.co/free-sound-effects/pop/ #2354 Message pop alert",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "pop-3": {
+    "file": "pop-3.wav",
+    "onset": 0.0045,
+    "duration": 0.1404,
+    "source": "https://mixkit.co/free-sound-effects/pop/ #2364 Hard pop click",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "send-swoosh": {
+    "file": "send-swoosh.wav",
+    "onset": 0.0138,
+    "duration": 0.6388,
+    "source": "https://mixkit.co/free-sound-effects/transition/ #166 Fast small sweep transition",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "tech-keyboard-burst": {
+    "file": "tech-keyboard-burst.wav",
+    "onset": 0.0096,
+    "duration": 2.0,
+    "source": "https://mixkit.co/free-sound-effects/typing/ #1387 Fast keyboard typing",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "tech-notification-2": {
+    "file": "tech-notification-2.wav",
+    "onset": 0.0098,
+    "duration": 0.4048,
+    "source": "https://mixkit.co/free-sound-effects/technology/ #2519 High tech notification bleep",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "tech-ui-confirm": {
+    "file": "tech-ui-confirm.wav",
+    "onset": 0.0069,
+    "duration": 1.0,
+    "source": "https://mixkit.co/free-sound-effects/notification/ #2865 Success software tone",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "tick-1": {
+    "file": "tick-1.wav",
+    "onset": 0.0057,
+    "duration": 0.2,
+    "source": "https://mixkit.co/free-sound-effects/typing/ #2531 Typing on a laptop keyboard",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "typing-1": {
+    "file": "typing-1.wav",
+    "onset": 0.0099,
+    "duration": 2.5,
+    "source": "https://mixkit.co/free-sound-effects/typing/ #2532 Slow typing on a keyboard",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "whoosh-cine": {
+    "file": "whoosh-cine.wav",
+    "onset": 0.0236,
+    "duration": 0.3127,
+    "source": "https://mixkit.co/free-sound-effects/whoosh/ #1491 Arrow whoosh",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  },
+  "wood-hit": {
+    "file": "wood-hit.wav",
+    "onset": 0.0064,
+    "duration": 0.2351,
+    "source": "https://mixkit.co/free-sound-effects/wood/ #2182 Wood hard hit",
+    "licence": "Mixkit Free SFX licence (commercial OK, no redistribution as-is)"
+  }
+}
