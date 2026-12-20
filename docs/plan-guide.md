@@ -10,6 +10,11 @@ areas, caption timing, audio mix. Do not write HTML, CSS or code.
    `index:word@start` (seconds on the cut timeline), `~` marks an uncertain word, `[t]` ends each line with the time
    its last word ends. `cut.json` lists the pieces kept from the raw video and what was dropped (false starts, noise).
    To change the cut, edit `cut.json` and run prepare again: word numbers and times change, so re-read the transcript.
+   `prepare` also judges the take (`input/intake.json`: distance, light, echo, what to film again) and corrects its colour
+   (`grade.json`). `fenix grade <project>` applies the `adjust` values of `grade.json` again and draws `look/grade.jpg`,
+   before and after.
+   `script.json` beside `cut.json` (`text`: what the person meant to say, `fixes`, `refused`) corrects the words and keeps
+   their times; `fenix words <project>` applies it again without touching the video, and writes `input/corrections.json`.
 3. Write `<project>/plan.json` once, completely.
 4. `npm run fenix -- build <project>/plan.json` checks the plan and builds `<project>/build`. Every error names its
    path in the plan. Fix errors with small edits to `plan.json`, not by rewriting the file, and build again.
@@ -26,6 +31,10 @@ areas, caption timing, audio mix. Do not write HTML, CSS or code.
    subject, empty bands, text sizes, views of the 3D subject, face of the speaker) and writes the defects against the
    standards in `kit/standards.ts`, each with the department that owns it. `fenix measure <build>` gives the measures alone.
 8. `npm run fenix -- render <project>/build --output <project>/renders/<name>.mp4`.
+9. `npm run fenix -- export <project>/plan.json --out <project>/renders [--each]` makes the files to publish: the 3D finished in
+   Blender, at least 8 Mbps, a fine grain against bands, the mix at -14 LUFS. Every file is measured (`verify-<target>.json`) and
+   refused when something is wrong; beside it are the cover and the text to publish. `fenix verify <file> [--build <dir>]` does
+   only the measuring. `--product` refuses sounds without a licence to resell.
 
 ## Skeleton
 
@@ -45,10 +54,21 @@ areas, caption timing, audio mix. Do not write HTML, CSS or code.
 Without a speaker video, leave out `input` and give `"duration"` in seconds: the video is only scenes, music and sound
 (captions, word references, speaker and behind shots need a transcript and a video). See "Videos without footage".
 
-`"look"` (optional) sets the colours of the whole video: `{ "mode": "dark" | "light", "background": "#RRGGBB",
-"accent": "#RRGGBB" }`. Leave `background` and `accent` out to keep the house ones. The accent becomes the `concept` tone
-everywhere; the kit corrects colours that would not be readable on the background. `assembly-3d` follows it when its
-`stage` is `auto`. Without `look` the video is dark blue with a teal accent.
+`"look"` (optional) is the identity of the whole video: type, background, cards, captions, motion, 3D studio, grain.
+`{ "preset": "warm" }` picks one of four:
+
+- `fenix`: white interface in daylight, round cards, one blue. Software, services, how-to.
+- `editorial`: printed magazine, Bodoni on the left, flat. Opinions, stories, people.
+- `technical`: graphite data sheet, tall capitals, amber. Products, electronics.
+- `warm`: ochre paper, cream cut-outs, chunky letters. Food, plants, crafts, home.
+
+No scene takes a `color` of its own with a preset: `fenix check` fails. `mode` (`dark` or `light`), `background` and
+`accent` (`#RRGGBB`) retouch the preset, or the dark blue and teal house look when there is none; the kit keeps the text
+readable. When the scenario gives a look, copy it as it is.
+
+`"cover"` (optional, a time) is the frame shown before the video plays: one where a title is complete and readable. Leave it
+out and the kit takes the first title. `"finish"` (`raster`, `eevee` or `cycles`) forces how the 3D is rendered at export. `fenix specimen <preset>` shows every scene in
+a preset; a new one is a file in `kit/theme/looks/`.
 
 Optional: `"hold": 1` (seconds the last frame stays after the voice, default 1; use 2 when the video ends on a
 question so the call to action stays readable), `"platforms": ["reels", "tiktok",
@@ -64,15 +84,21 @@ Every time is seconds on the cut timeline, or a word reference: `{ "word": 12, "
 
 A list in time order; the first starts at 0; each lasts until the next one.
 
-- `{ "at": T, "layout": "split", "scene": "id" }`: scene in a top panel, speaker below (speaker still visible).
-- `{ "at": T, "layout": "full", "scene": "id" }`: scene fills the screen, speaker hidden.
-- `{ "at": T, "layout": "speaker", "zoom": 1.08, "push": 0.025 }`: speaker only; `zoom` 1-1.5, `push` 0-0.2 is a slow
-  push-in over the shot.
-- `{ "at": T, "layout": "behind", "scene": "id", "zoom": 1.05 }`: the speaker in front of a full scene, which sits
-  between the wall and the speaker (a 3D title behind the head). Needs `"person": "input/person.webm"` in `input`, made by
-  `prepare --matte`.
+The layouts are `split` and `card` (scene on top, speaker below; on a card the speaker is cut out in front of the look's
+background), `full` and `inset` (scene on the whole screen, without the speaker or with the speaker in a small circle),
+`speaker`, `lower` (speaker with a `title` and a `note`), `behind` (speaker in front of a full scene). When to use each one
+and their fields are in `docs/guides/director-footage.md`.
 
-A scene is either a split scene or a full scene, never both; a full scene is either shown full or behind, never both. One scene can be shown by several shots (return to the
+- The speaker is cut out by the build, only for the seconds that `card` and `behind` shots need, into
+  `input/person.webm`. `prepare --matte` does the whole video at once; `input.person` names a file made elsewhere.
+  `input/person.json` holds the quality of the edges: over the limits in `kit/cutout.ts` a `card` becomes a `split`.
+- `"transition"` on a shot: `cut` (default), `look` (the move of the look), `zoom`, `whip`, `push`, `wipe`, `flash`. `push`
+  and `wipe` move the graphic that arrives or leaves; with no graphic on either side they become a `zoom`.
+- `"punch": true` in the plan: the camera moves closer on captions with a tone, in two sizes, less when the face is near, and
+  brings a face on one side back towards the middle.
+- `"captionStyle"` in the plan: `label` (default), `look`, `active`, `kinetic`, `subtitle`.
+
+A scene is either for `split` and `card` or for `full` and `inset`, never both; a scene shown `behind` is only for that. One scene can be shown by several shots (return to the
 same card later): its clock runs from its first shot to the end of its last shot and it keeps animating off screen.
 Every cue must fall inside that span.
 
