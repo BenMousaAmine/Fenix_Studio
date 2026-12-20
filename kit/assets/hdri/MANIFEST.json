@@ -1,0 +1,12 @@
+{
+ "studio_small_08_1k.hdr": {
+  "name": "Studio Small 08",
+  "author": "Sergej Majboroda",
+  "source": "https://polyhaven.com/a/studio_small_08",
+  "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_08_1k.hdr",
+  "license": "CC0 1.0",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "reflections of metal and glass in 3D scenes, in the browser render and in the Blender finish"
+ }
+}

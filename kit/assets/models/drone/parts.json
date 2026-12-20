@@ -1,0 +1,1490 @@
+{
+ "name": "drone",
+ "unit": "m",
+ "parts": [
+  {
+   "name": "frame_bottom",
+   "group": "frame_bottom",
+   "material": "carbon",
+   "min": [
+    -0.074,
+    0.0075,
+    -0.028
+   ],
+   "max": [
+    0.074,
+    0.0095,
+    0.028
+   ],
+   "texture": {
+    "file": "textures/frame_bottom.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "carbon"
+   }
+  },
+  {
+   "name": "skids",
+   "group": "skids",
+   "material": "carbon",
+   "min": [
+    -0.028,
+    0.0,
+    -0.028
+   ],
+   "max": [
+    0.028,
+    0.0025,
+    0.028
+   ],
+   "texture": {
+    "file": "textures/skids.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "carbon"
+   }
+  },
+  {
+   "name": "frame_top",
+   "group": "frame_top",
+   "material": "carbon",
+   "min": [
+    -0.074,
+    0.0375,
+    -0.017
+   ],
+   "max": [
+    0.071,
+    0.0395,
+    0.017
+   ],
+   "texture": {
+    "file": "textures/frame_top.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "carbon"
+   }
+  },
+  {
+   "name": "standoffs",
+   "group": "standoffs",
+   "material": "anodized_blue",
+   "min": [
+    -0.0685,
+    0.0095,
+    -0.0165
+   ],
+   "max": [
+    0.0685,
+    0.0375,
+    0.0165
+   ]
+  },
+  {
+   "name": "frame_top_screws",
+   "group": "frame_top",
+   "material": "steel",
+   "min": [
+    -0.0688,
+    0.0325,
+    -0.0168
+   ],
+   "max": [
+    0.0688,
+    0.0395,
+    0.0168
+   ]
+  },
+  {
+   "name": "frame_bottom_screws",
+   "group": "frame_bottom",
+   "material": "steel",
+   "min": [
+    -0.0688,
+    -0.002,
+    -0.0254
+   ],
+   "max": [
+    0.0688,
+    0.014,
+    0.0254
+   ]
+  },
+  {
+   "name": "arm_fl",
+   "group": "arm_fl",
+   "material": "carbon",
+   "min": [
+    0.001445,
+    0.0025,
+    -0.098
+   ],
+   "max": [
+    0.094,
+    0.0075,
+    -0.002076
+   ],
+   "texture": {
+    "file": "textures/arm_fl.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "carbon"
+   }
+  },
+  {
+   "name": "arm_fr",
+   "group": "arm_fr",
+   "material": "carbon",
+   "min": [
+    0.001445,
+    0.0025,
+    0.002076
+   ],
+   "max": [
+    0.094,
+    0.0075,
+    0.098
+   ],
+   "texture": {
+    "file": "textures/arm_fr.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "carbon"
+   }
+  },
+  {
+   "name": "arm_rl",
+   "group": "arm_rl",
+   "material": "carbon",
+   "min": [
+    -0.094,
+    0.0025,
+    -0.098
+   ],
+   "max": [
+    -0.001445,
+    0.0075,
+    -0.002076
+   ],
+   "texture": {
+    "file": "textures/arm_rl.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "carbon"
+   }
+  },
+  {
+   "name": "arm_rr",
+   "group": "arm_rr",
+   "material": "carbon",
+   "min": [
+    -0.094,
+    0.0025,
+    0.002076
+   ],
+   "max": [
+    -0.001445,
+    0.0075,
+    0.098
+   ],
+   "texture": {
+    "file": "textures/arm_rr.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "carbon"
+   }
+  },
+  {
+   "name": "motor_fl_base",
+   "group": "motor_fl",
+   "material": "anodized_black",
+   "min": [
+    0.0648,
+    0.0075,
+    -0.0952
+   ],
+   "max": [
+    0.0912,
+    0.0105,
+    -0.0688
+   ]
+  },
+  {
+   "name": "motor_fl_stator",
+   "group": "motor_fl",
+   "material": "copper",
+   "min": [
+    0.066524,
+    0.0105,
+    -0.093476
+   ],
+   "max": [
+    0.089476,
+    0.0195,
+    -0.070524
+   ]
+  },
+  {
+   "name": "motor_fl_ring",
+   "group": "motor_fl",
+   "material": "anodized_black",
+   "min": [
+    0.0641,
+    0.0125,
+    -0.0959
+   ],
+   "max": [
+    0.0919,
+    0.0225,
+    -0.0681
+   ],
+   "texture": {
+    "file": "textures/motor_fl_ring.png",
+    "axis": 1,
+    "wrap": true,
+    "kind": "label"
+   }
+  },
+  {
+   "name": "motor_fl_bell",
+   "group": "motor_fl",
+   "material": "anodized_blue",
+   "min": [
+    0.0641,
+    0.0225,
+    -0.0959
+   ],
+   "max": [
+    0.0919,
+    0.0265,
+    -0.0681
+   ]
+  },
+  {
+   "name": "motor_fl_shaft",
+   "group": "motor_fl",
+   "material": "steel",
+   "min": [
+    0.067302,
+    0.0007,
+    -0.092698
+   ],
+   "max": [
+    0.088698,
+    0.0397,
+    -0.071302
+   ]
+  },
+  {
+   "name": "motor_fl_wires",
+   "group": "motor_fl",
+   "material": "rubber_black",
+   "min": [
+    0.00526,
+    0.007029,
+    -0.074241
+   ],
+   "max": [
+    0.07077,
+    0.017082,
+    -0.017403
+   ]
+  },
+  {
+   "name": "prop_fl",
+   "group": "prop_fl",
+   "material": "gloss:#FF6B1A",
+   "min": [
+    0.013677,
+    0.0265,
+    -0.143598
+   ],
+   "max": [
+    0.120917,
+    0.035332,
+    -0.030233
+   ]
+  },
+  {
+   "name": "motor_fr_base",
+   "group": "motor_fr",
+   "material": "anodized_black",
+   "min": [
+    0.0648,
+    0.0075,
+    0.0688
+   ],
+   "max": [
+    0.0912,
+    0.0105,
+    0.0952
+   ]
+  },
+  {
+   "name": "motor_fr_stator",
+   "group": "motor_fr",
+   "material": "copper",
+   "min": [
+    0.066524,
+    0.0105,
+    0.070524
+   ],
+   "max": [
+    0.089476,
+    0.0195,
+    0.093476
+   ]
+  },
+  {
+   "name": "motor_fr_ring",
+   "group": "motor_fr",
+   "material": "anodized_black",
+   "min": [
+    0.0641,
+    0.0125,
+    0.0681
+   ],
+   "max": [
+    0.0919,
+    0.0225,
+    0.0959
+   ],
+   "texture": {
+    "file": "textures/motor_fr_ring.png",
+    "axis": 1,
+    "wrap": true,
+    "kind": "label"
+   }
+  },
+  {
+   "name": "motor_fr_bell",
+   "group": "motor_fr",
+   "material": "anodized_blue",
+   "min": [
+    0.0641,
+    0.0225,
+    0.0681
+   ],
+   "max": [
+    0.0919,
+    0.0265,
+    0.0959
+   ]
+  },
+  {
+   "name": "motor_fr_shaft",
+   "group": "motor_fr",
+   "material": "steel",
+   "min": [
+    0.067302,
+    0.0007,
+    0.071302
+   ],
+   "max": [
+    0.088698,
+    0.0397,
+    0.092698
+   ]
+  },
+  {
+   "name": "motor_fr_wires",
+   "group": "motor_fr",
+   "material": "rubber_black",
+   "min": [
+    0.00526,
+    0.007029,
+    0.017403
+   ],
+   "max": [
+    0.07077,
+    0.017082,
+    0.074241
+   ]
+  },
+  {
+   "name": "prop_fr",
+   "group": "prop_fr",
+   "material": "gloss:#FF6B1A",
+   "min": [
+    0.013677,
+    0.0265,
+    0.030233
+   ],
+   "max": [
+    0.120917,
+    0.035332,
+    0.143598
+   ]
+  },
+  {
+   "name": "motor_rl_base",
+   "group": "motor_rl",
+   "material": "anodized_black",
+   "min": [
+    -0.0912,
+    0.0075,
+    -0.0952
+   ],
+   "max": [
+    -0.0648,
+    0.0105,
+    -0.0688
+   ]
+  },
+  {
+   "name": "motor_rl_stator",
+   "group": "motor_rl",
+   "material": "copper",
+   "min": [
+    -0.089476,
+    0.0105,
+    -0.093476
+   ],
+   "max": [
+    -0.066524,
+    0.0195,
+    -0.070524
+   ]
+  },
+  {
+   "name": "motor_rl_ring",
+   "group": "motor_rl",
+   "material": "anodized_black",
+   "min": [
+    -0.0919,
+    0.0125,
+    -0.0959
+   ],
+   "max": [
+    -0.0641,
+    0.0225,
+    -0.0681
+   ],
+   "texture": {
+    "file": "textures/motor_rl_ring.png",
+    "axis": 1,
+    "wrap": true,
+    "kind": "label"
+   }
+  },
+  {
+   "name": "motor_rl_bell",
+   "group": "motor_rl",
+   "material": "anodized_blue",
+   "min": [
+    -0.0919,
+    0.0225,
+    -0.0959
+   ],
+   "max": [
+    -0.0641,
+    0.0265,
+    -0.0681
+   ]
+  },
+  {
+   "name": "motor_rl_shaft",
+   "group": "motor_rl",
+   "material": "steel",
+   "min": [
+    -0.088698,
+    0.0007,
+    -0.092698
+   ],
+   "max": [
+    -0.067302,
+    0.0397,
+    -0.071302
+   ]
+  },
+  {
+   "name": "motor_rl_wires",
+   "group": "motor_rl",
+   "material": "rubber_black",
+   "min": [
+    -0.07077,
+    0.007029,
+    -0.074241
+   ],
+   "max": [
+    -0.00526,
+    0.017082,
+    -0.017403
+   ]
+  },
+  {
+   "name": "prop_rl",
+   "group": "prop_rl",
+   "material": "gloss:#FF6B1A",
+   "min": [
+    -0.120917,
+    0.0265,
+    -0.143598
+   ],
+   "max": [
+    -0.013677,
+    0.035332,
+    -0.030233
+   ]
+  },
+  {
+   "name": "motor_rr_base",
+   "group": "motor_rr",
+   "material": "anodized_black",
+   "min": [
+    -0.0912,
+    0.0075,
+    0.0688
+   ],
+   "max": [
+    -0.0648,
+    0.0105,
+    0.0952
+   ]
+  },
+  {
+   "name": "motor_rr_stator",
+   "group": "motor_rr",
+   "material": "copper",
+   "min": [
+    -0.089476,
+    0.0105,
+    0.070524
+   ],
+   "max": [
+    -0.066524,
+    0.0195,
+    0.093476
+   ]
+  },
+  {
+   "name": "motor_rr_ring",
+   "group": "motor_rr",
+   "material": "anodized_black",
+   "min": [
+    -0.0919,
+    0.0125,
+    0.0681
+   ],
+   "max": [
+    -0.0641,
+    0.0225,
+    0.0959
+   ],
+   "texture": {
+    "file": "textures/motor_rr_ring.png",
+    "axis": 1,
+    "wrap": true,
+    "kind": "label"
+   }
+  },
+  {
+   "name": "motor_rr_bell",
+   "group": "motor_rr",
+   "material": "anodized_blue",
+   "min": [
+    -0.0919,
+    0.0225,
+    0.0681
+   ],
+   "max": [
+    -0.0641,
+    0.0265,
+    0.0959
+   ]
+  },
+  {
+   "name": "motor_rr_shaft",
+   "group": "motor_rr",
+   "material": "steel",
+   "min": [
+    -0.088698,
+    0.0007,
+    0.071302
+   ],
+   "max": [
+    -0.067302,
+    0.0397,
+    0.092698
+   ]
+  },
+  {
+   "name": "motor_rr_wires",
+   "group": "motor_rr",
+   "material": "rubber_black",
+   "min": [
+    -0.07077,
+    0.007029,
+    0.017403
+   ],
+   "max": [
+    -0.00526,
+    0.017082,
+    0.074241
+   ]
+  },
+  {
+   "name": "prop_rr",
+   "group": "prop_rr",
+   "material": "gloss:#FF6B1A",
+   "min": [
+    -0.120917,
+    0.0265,
+    0.030233
+   ],
+   "max": [
+    -0.013677,
+    0.035332,
+    0.143598
+   ]
+  },
+  {
+   "name": "esc_board",
+   "group": "esc",
+   "material": "plastic_black",
+   "min": [
+    -0.021,
+    0.0135,
+    -0.019
+   ],
+   "max": [
+    0.021,
+    0.0151,
+    0.019
+   ],
+   "texture": {
+    "file": "textures/esc_board.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "pcb"
+   }
+  },
+  {
+   "name": "esc_mosfets",
+   "group": "esc",
+   "material": "plastic_black",
+   "min": [
+    -0.0121,
+    0.0151,
+    -0.0136
+   ],
+   "max": [
+    0.0121,
+    0.0161,
+    0.0136
+   ]
+  },
+  {
+   "name": "esc_pads",
+   "group": "esc",
+   "material": "brass",
+   "min": [
+    -0.01085,
+    0.0151,
+    -0.0189
+   ],
+   "max": [
+    0.01085,
+    0.01525,
+    0.0189
+   ]
+  },
+  {
+   "name": "flight_controller_board",
+   "group": "flight_controller",
+   "material": "plastic_black",
+   "min": [
+    -0.0185,
+    0.0215,
+    -0.0185
+   ],
+   "max": [
+    0.0185,
+    0.0231,
+    0.0185
+   ],
+   "texture": {
+    "file": "textures/flight_controller_board.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "pcb"
+   }
+  },
+  {
+   "name": "flight_controller_mcu",
+   "group": "flight_controller",
+   "material": "plastic_black",
+   "min": [
+    -0.014,
+    0.0231,
+    -0.0127
+   ],
+   "max": [
+    0.005,
+    0.0245,
+    0.005
+   ],
+   "texture": {
+    "file": "textures/flight_controller_mcu.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "grain"
+   }
+  },
+  {
+   "name": "flight_controller_pins",
+   "group": "flight_controller",
+   "material": "steel",
+   "min": [
+    -0.004294,
+    0.0231,
+    -0.00591
+   ],
+   "max": [
+    0.004294,
+    0.02359,
+    0.00591
+   ]
+  },
+  {
+   "name": "flight_controller_connectors",
+   "group": "flight_controller",
+   "material": "plastic_white",
+   "min": [
+    -0.0175,
+    0.0231,
+    -0.0045
+   ],
+   "max": [
+    0.0175,
+    0.0259,
+    0.0175
+   ]
+  },
+  {
+   "name": "flight_controller_usb",
+   "group": "flight_controller",
+   "material": "aluminum",
+   "min": [
+    -0.00445,
+    0.0231,
+    -0.018629
+   ],
+   "max": [
+    0.00445,
+    0.0263,
+    -0.0128
+   ]
+  },
+  {
+   "name": "stack_dampers",
+   "group": "screws",
+   "material": "rubber_orange",
+   "min": [
+    -0.01785,
+    0.0095,
+    -0.01785
+   ],
+   "max": [
+    0.01785,
+    0.0215,
+    0.01785
+   ]
+  },
+  {
+   "name": "stack_bolts",
+   "group": "screws",
+   "material": "steel",
+   "min": [
+    -0.01805,
+    -0.0018,
+    -0.01805
+   ],
+   "max": [
+    0.01805,
+    0.0275,
+    0.01805
+   ]
+  },
+  {
+   "name": "battery_pad",
+   "group": "battery_strap",
+   "material": "rubber_black",
+   "min": [
+    -0.049,
+    0.0395,
+    -0.016
+   ],
+   "max": [
+    0.021,
+    0.0405,
+    0.016
+   ]
+  },
+  {
+   "name": "battery_body",
+   "group": "battery",
+   "material": "satin:#1B1E24",
+   "min": [
+    -0.0515,
+    0.0405,
+    -0.018
+   ],
+   "max": [
+    0.0235,
+    0.0735,
+    0.018
+   ]
+  },
+  {
+   "name": "battery_label_top",
+   "group": "battery",
+   "material": "anodized_blue",
+   "min": [
+    -0.049,
+    0.0735,
+    -0.014
+   ],
+   "max": [
+    -0.003,
+    0.0738,
+    0.014
+   ],
+   "texture": {
+    "file": "textures/battery_label_top.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "label"
+   }
+  },
+  {
+   "name": "battery_label_left",
+   "group": "battery",
+   "material": "anodized_blue",
+   "min": [
+    -0.049,
+    0.0445,
+    -0.0183
+   ],
+   "max": [
+    -0.003,
+    0.0695,
+    -0.018
+   ],
+   "texture": {
+    "file": "textures/battery_label_left.png",
+    "axis": 2,
+    "wrap": false,
+    "kind": "label"
+   }
+  },
+  {
+   "name": "battery_label_right",
+   "group": "battery",
+   "material": "anodized_blue",
+   "min": [
+    -0.049,
+    0.0445,
+    0.018
+   ],
+   "max": [
+    -0.003,
+    0.0695,
+    0.0183
+   ],
+   "texture": {
+    "file": "textures/battery_label_right.png",
+    "axis": 2,
+    "wrap": false,
+    "kind": "label"
+   }
+  },
+  {
+   "name": "battery_letters",
+   "group": "battery",
+   "material": "gloss_white",
+   "min": [
+    -0.043131,
+    0.047287,
+    -0.01855
+   ],
+   "max": [
+    -0.00904,
+    0.050989,
+    -0.0183
+   ]
+  },
+  {
+   "name": "battery_strap",
+   "group": "battery_strap",
+   "material": "rubber_orange",
+   "min": [
+    0.004,
+    0.0362,
+    -0.0196
+   ],
+   "max": [
+    0.02,
+    0.0751,
+    0.0196
+   ],
+   "texture": {
+    "file": "textures/battery_strap.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "grain"
+   }
+  },
+  {
+   "name": "battery_lead_red",
+   "group": "battery",
+   "material": "satin:#D3201F",
+   "min": [
+    -0.062383,
+    0.044173,
+    0.00729
+   ],
+   "max": [
+    -0.042253,
+    0.062461,
+    0.031591
+   ]
+  },
+  {
+   "name": "power_lead_red",
+   "group": "power_lead",
+   "material": "satin:#D3201F",
+   "min": [
+    -0.016729,
+    0.015205,
+    0.018254
+   ],
+   "max": [
+    0.005633,
+    0.049715,
+    0.033892
+   ]
+  },
+  {
+   "name": "battery_lead_black",
+   "group": "battery",
+   "material": "satin:#17181B",
+   "min": [
+    -0.062383,
+    0.036973,
+    0.00729
+   ],
+   "max": [
+    -0.042253,
+    0.055261,
+    0.031591
+   ]
+  },
+  {
+   "name": "power_lead_black",
+   "group": "power_lead",
+   "material": "satin:#17181B",
+   "min": [
+    -0.016881,
+    0.015203,
+    0.018233
+   ],
+   "max": [
+    0.000287,
+    0.043113,
+    0.033702
+   ]
+  },
+  {
+   "name": "xt60_battery",
+   "group": "battery",
+   "material": "gloss:#F4B90A",
+   "min": [
+    -0.043,
+    0.035,
+    0.025
+   ],
+   "max": [
+    -0.0296,
+    0.051,
+    0.033
+   ]
+  },
+  {
+   "name": "xt60_drone",
+   "group": "power_lead",
+   "material": "gloss:#F4B90A",
+   "min": [
+    -0.0294,
+    0.035,
+    0.025
+   ],
+   "max": [
+    -0.016,
+    0.051,
+    0.033
+   ]
+  },
+  {
+   "name": "balance_wires",
+   "group": "battery",
+   "material": "satin:#C9CDD3",
+   "min": [
+    -0.059004,
+    0.054266,
+    -0.025374
+   ],
+   "max": [
+    -0.043013,
+    0.065236,
+    -0.0054
+   ]
+  },
+  {
+   "name": "balance_plug",
+   "group": "battery",
+   "material": "plastic_white",
+   "min": [
+    -0.0435,
+    0.0524,
+    -0.023
+   ],
+   "max": [
+    -0.0355,
+    0.0644,
+    -0.0184
+   ]
+  },
+  {
+   "name": "gps_mount",
+   "group": "gps",
+   "material": "plastic_black",
+   "min": [
+    -0.0785,
+    0.0395,
+    -0.012
+   ],
+   "max": [
+    -0.0555,
+    0.0475,
+    0.012
+   ],
+   "texture": {
+    "file": "textures/gps_mount.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "grain"
+   }
+  },
+  {
+   "name": "gps_board",
+   "group": "gps",
+   "material": "pcb_green",
+   "min": [
+    -0.077,
+    0.0435,
+    -0.01
+   ],
+   "max": [
+    -0.057,
+    0.0469,
+    0.01
+   ],
+   "texture": {
+    "file": "textures/gps_board.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "pcb"
+   }
+  },
+  {
+   "name": "gps_antenna",
+   "group": "gps",
+   "material": "matte:#D8C6A0",
+   "min": [
+    -0.076,
+    0.0469,
+    -0.009
+   ],
+   "max": [
+    -0.058,
+    0.0509,
+    0.009
+   ]
+  },
+  {
+   "name": "gps_patch",
+   "group": "gps",
+   "material": "aluminum",
+   "min": [
+    -0.0735,
+    0.0509,
+    -0.0065
+   ],
+   "max": [
+    -0.0605,
+    0.05175,
+    0.0065
+   ]
+  },
+  {
+   "name": "gps_cable",
+   "group": "gps",
+   "material": "satin:#E8C33A",
+   "min": [
+    -0.060466,
+    0.023105,
+    -0.020448
+   ],
+   "max": [
+    -0.016687,
+    0.043495,
+    0.003088
+   ]
+  },
+  {
+   "name": "camera_body",
+   "group": "camera",
+   "material": "plastic_black",
+   "min": [
+    0.045901,
+    0.011401,
+    -0.0095
+   ],
+   "max": [
+    0.072512,
+    0.035836,
+    0.0095
+   ],
+   "texture": {
+    "file": "textures/camera_body.png",
+    "axis": 2,
+    "wrap": false,
+    "kind": "grain"
+   }
+  },
+  {
+   "name": "camera_ring",
+   "group": "camera",
+   "material": "metal:#4A4F58",
+   "min": [
+    0.066666,
+    0.022831,
+    -0.0068
+   ],
+   "max": [
+    0.079423,
+    0.0382,
+    0.0068
+   ]
+  },
+  {
+   "name": "camera_lens",
+   "group": "camera",
+   "material": "glass",
+   "min": [
+    0.067808,
+    0.024843,
+    -0.005
+   ],
+   "max": [
+    0.077375,
+    0.035765,
+    0.005
+   ]
+  },
+  {
+   "name": "camera_cage",
+   "group": "camera",
+   "material": "anodized_blue",
+   "min": [
+    0.044,
+    0.0095,
+    -0.0115
+   ],
+   "max": [
+    0.069948,
+    0.0375,
+    0.0115
+   ]
+  },
+  {
+   "name": "camera_screws",
+   "group": "camera",
+   "material": "steel",
+   "min": [
+    0.056,
+    0.0215,
+    -0.0128
+   ],
+   "max": [
+    0.06,
+    0.0255,
+    0.0128
+   ]
+  },
+  {
+   "name": "action_camera_mount",
+   "group": "action_camera",
+   "material": "plastic_black",
+   "min": [
+    0.0295,
+    0.0395,
+    -0.0235
+   ],
+   "max": [
+    0.0625,
+    0.0545,
+    0.0235
+   ],
+   "texture": {
+    "file": "textures/action_camera_mount.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "grain"
+   }
+  },
+  {
+   "name": "action_camera_body",
+   "group": "action_camera",
+   "material": "satin:#3A3E46",
+   "min": [
+    0.029612,
+    0.043733,
+    -0.021
+   ],
+   "max": [
+    0.062388,
+    0.087267,
+    0.021
+   ]
+  },
+  {
+   "name": "action_camera_bezel",
+   "group": "action_camera",
+   "material": "anodized_black",
+   "min": [
+    0.050406,
+    0.065729,
+    -0.019
+   ],
+   "max": [
+    0.060298,
+    0.086977,
+    0.003
+   ]
+  },
+  {
+   "name": "action_camera_ring",
+   "group": "action_camera",
+   "material": "aluminum",
+   "min": [
+    0.05382,
+    0.068546,
+    -0.017
+   ],
+   "max": [
+    0.061206,
+    0.085734,
+    0.001
+   ]
+  },
+  {
+   "name": "action_camera_lens",
+   "group": "action_camera",
+   "material": "glass",
+   "min": [
+    0.054371,
+    0.070053,
+    -0.0154
+   ],
+   "max": [
+    0.060373,
+    0.084124,
+    -0.0006
+   ]
+  },
+  {
+   "name": "action_camera_badge",
+   "group": "action_camera",
+   "material": "plastic_black",
+   "min": [
+    0.055824,
+    0.062215,
+    0.0045
+   ],
+   "max": [
+    0.059184,
+    0.070774,
+    0.0175
+   ],
+   "texture": {
+    "file": "textures/action_camera_badge.png",
+    "axis": 0,
+    "wrap": false,
+    "kind": "grain"
+   }
+  },
+  {
+   "name": "action_camera_button",
+   "group": "action_camera",
+   "material": "gloss:#D3201F",
+   "min": [
+    0.034633,
+    0.082867,
+    0.0045
+   ],
+   "max": [
+    0.043276,
+    0.086848,
+    0.0135
+   ]
+  },
+  {
+   "name": "video_transmitter_board",
+   "group": "video_transmitter",
+   "material": "plastic_black",
+   "min": [
+    -0.06,
+    0.0355,
+    -0.013
+   ],
+   "max": [
+    -0.036,
+    0.0375,
+    0.013
+   ],
+   "texture": {
+    "file": "textures/video_transmitter_board.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "pcb"
+   }
+  },
+  {
+   "name": "video_transmitter_heatsink",
+   "group": "video_transmitter",
+   "material": "aluminum",
+   "min": [
+    -0.0595,
+    0.0285,
+    -0.0125
+   ],
+   "max": [
+    -0.0365,
+    0.0355,
+    0.0125
+   ]
+  },
+  {
+   "name": "antenna_connector",
+   "group": "antenna",
+   "material": "brass",
+   "min": [
+    -0.074,
+    0.0278,
+    -0.003811
+   ],
+   "max": [
+    -0.06,
+    0.0362,
+    0.003811
+   ]
+  },
+  {
+   "name": "antenna_stem",
+   "group": "antenna",
+   "material": "rubber_black",
+   "min": [
+    -0.097111,
+    0.029769,
+    -0.0033
+   ],
+   "max": [
+    -0.072338,
+    0.050578,
+    0.0033
+   ]
+  },
+  {
+   "name": "antenna_head",
+   "group": "antenna",
+   "material": "gloss:#FF6B1A",
+   "min": [
+    -0.111841,
+    0.043903,
+    -0.008
+   ],
+   "max": [
+    -0.092108,
+    0.063809,
+    0.008
+   ]
+  },
+  {
+   "name": "receiver_board",
+   "group": "receiver",
+   "material": "pcb_green",
+   "min": [
+    -0.07,
+    0.0095,
+    -0.009
+   ],
+   "max": [
+    -0.058,
+    0.0111,
+    0.009
+   ],
+   "texture": {
+    "file": "textures/receiver_board.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "pcb"
+   }
+  },
+  {
+   "name": "receiver_chip",
+   "group": "receiver",
+   "material": "aluminum",
+   "min": [
+    -0.068,
+    0.0111,
+    -0.003
+   ],
+   "max": [
+    -0.06,
+    0.0127,
+    0.007
+   ],
+   "texture": {
+    "file": "textures/receiver_chip.png",
+    "axis": 1,
+    "wrap": false,
+    "kind": "brushed"
+   }
+  },
+  {
+   "name": "receiver_antenna",
+   "group": "receiver",
+   "material": "rubber_black",
+   "min": [
+    -0.0768,
+    0.0071,
+    -0.026
+   ],
+   "max": [
+    -0.069847,
+    0.011203,
+    0.026
+   ]
+  }
+ ],
+ "gate": {
+  "triangles": 393438,
+  "eased": 0.719,
+  "materials": 25,
+  "surfaces": 26,
+  "clashing": [],
+  "floating": []
+ }
+}
