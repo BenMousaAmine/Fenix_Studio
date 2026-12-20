@@ -47,3 +47,4 @@ __pycache__/
 !/examples/talking-head/preview.jpg
 !/examples/talking-head/input/
 !/examples/talking-head/input/plate.mp4
+/examples/talking-head/input/person.json
