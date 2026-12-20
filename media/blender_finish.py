@@ -33,6 +33,16 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"
 scene.view_settings.view_transform = "Khronos PBR Neutral"
 
+def members(obj):
+    found = [obj]
+    for child in obj.children:
+        if child.name not in data["material"]:
+            found += members(child)
+    return found
+
+
+pieces = {name: members(scene.objects[name]) for name in data["material"] if name in scene.objects}
+
 for obj in list(scene.objects):
     if obj.parent is not None:
         matrix = obj.matrix_world.copy()
@@ -105,15 +115,17 @@ groups = []
 for group in spec["groups"]:
     items = []
     for name in group["parts"]:
-        obj = scene.objects.get(name)
-        if obj is None:
-            continue
-        for child in [obj, *obj.children_recursive]:
-            if child.type == "MESH" and not paint(child, name):
-                child.data.materials.clear()
-                child.data.materials.append(materials[data["material"][name]])
-        items.append((obj, obj.location.copy() - center))
-    groups.append(items)
+        for piece in pieces.get(name, []):
+            if piece.type == "MESH" and not paint(piece, name):
+                piece.data.materials.clear()
+                piece.data.materials.append(materials[data["material"][name]])
+            items.append(piece)
+    holder = bpy.data.objects.new(f"group_{len(groups)}", None)
+    scene.collection.objects.link(holder)
+    for piece in items:
+        piece.location -= center
+        piece.parent = holder
+    groups.append((holder, items))
 
 world = bpy.data.worlds.new("studio")
 world.use_nodes = True
@@ -195,17 +207,65 @@ else:
     scene.eevee.taa_render_samples = int(data.get("samples", 64))
     scene.eevee.use_raytracing = True
 
+SHUTTER = 0.5
+SEEN = 2.0
+
+
+def streak(frame, after):
+    if after is None or after["shot"] != frame["shot"]:
+        return 0.0
+    camera_at, aim = Vector(frame["camera"]["position"]), Vector(frame["camera"]["target"])
+    pixels = height / 2 / math.tan(math.radians(spec["camera"]["fov"]) / 2) / max(1e-9, (camera_at - aim).length)
+    turned = (Vector(after["camera"]["position"]) - Vector(after["camera"]["target"])) - (camera_at - aim)
+    parts = [(Vector(b) - Vector(a)).length for a, b, shown in zip(frame["offsets"], after["offsets"], frame["visible"]) if shown]
+    slid = (Vector(after["camera"]["target"]) - aim).length
+    return max([turned.length * 0.5 + slid, *parts]) * pixels * SHUTTER
+
+
+def curves(obj):
+    action = obj.animation_data.action
+    if hasattr(action, "fcurves"):
+        return list(action.fcurves)
+    slot = obj.animation_data.action_slot
+    return [curve for layer in action.layers for strip in layer.strips for curve in strip.channelbag(slot).fcurves]
+
+
+def animate(frames):
+    cuts = {index for index, frame in enumerate(frames[:-1]) if frames[index + 1]["shot"] != frame["shot"]} | {len(frames) - 1}
+    camera.rotation_mode = "QUATERNION"
+    turned = None
+    for index, frame in enumerate(frames):
+        for k, (holder, _) in enumerate(groups):
+            holder.location = to_blender(frame["offsets"][k])
+            holder.keyframe_insert("location", frame=index)
+        camera.location = to_blender(frame["camera"]["position"])
+        turn = (to_blender(frame["camera"]["target"]) - camera.location).to_track_quat("-Z", "Y")
+        if turned is not None and turn.dot(turned) < 0:
+            turn.negate()
+        turned = turn.copy()
+        camera.rotation_quaternion = turn
+        camera.keyframe_insert("location", frame=index)
+        camera.keyframe_insert("rotation_quaternion", frame=index)
+    for obj in (camera, *(holder for holder, _ in groups)):
+        for curve in curves(obj):
+            for key in curve.keyframe_points:
+                key.interpolation = "CONSTANT" if obj is camera and round(key.co.x) in cuts else "LINEAR"
+
+
+animate(data["frames"])
+scene.render.fps = int(data["fps"])
+scene.render.motion_blur_shutter = SHUTTER
+scene.render.motion_blur_position = "START"
+
 start = time.time()
 for index, frame in enumerate(data["frames"]):
-    for k, items in enumerate(groups):
-        offset = to_blender(frame["offsets"][k])
+    scene.frame_set(index)
+    scene.render.use_motion_blur = streak(frame, data["frames"][index + 1] if index + 1 < len(data["frames"]) else None) > SEEN
+    for k, (_, items) in enumerate(groups):
         hidden = frame["visible"][k] == 0
-        for obj, base in items:
-            obj.location = base + offset
-            obj.hide_render = hidden
+        for piece in items:
+            piece.hide_render = hidden
     aim = to_blender(frame["camera"]["target"])
-    camera.location = to_blender(frame["camera"]["position"])
-    camera.rotation_euler = (aim - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera_data.dof.focus_distance = (aim - camera.location).length
     camera_data.dof.aperture_fstop = max(11, 1.6 / max(1e-6, camera_data.dof.focus_distance)) if frame.get("close") else 22
     if edge:

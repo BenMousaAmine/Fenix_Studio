@@ -28,17 +28,6 @@ export async function findBlender(): Promise<string | null> {
   return null;
 }
 
-export async function motionSeconds(buildDir: string): Promise<number> {
-  const dir = path.join(buildDir, "motion");
-  const files = await readdir(dir).catch(() => []);
-  let seconds = 0;
-  for (const file of files) {
-    const motion = JSON.parse(await readFile(path.join(dir, file), "utf8")) as Motion;
-    seconds += motion.spec.duration;
-  }
-  return seconds;
-}
-
 function blender(binary: string, args: readonly string[], onLine: (line: string) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, ["-b", "--factory-startup", "--python-exit-code", "1", "-P", SCRIPT, "--", ...args], { stdio: ["ignore", "pipe", "pipe"] });
