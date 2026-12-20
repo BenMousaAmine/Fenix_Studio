@@ -25,13 +25,13 @@ function Question({ words, index, busy, onSeek, onAnswer }: { words: readonly Wo
   const near = (from: number, to: number): string => words.slice(Math.max(0, from), to).map((item) => item.text).join(" ");
   return (
     <form
-      className="flex flex-col gap-1.5 rounded-xl border border-border px-3 py-2"
+      className="flex flex-col gap-1.5 rounded-xl bg-foreground/8 px-3 py-2.5"
       onSubmit={(event) => {
         event.preventDefault();
         onAnswer(value.trim());
       }}
     >
-      <button type="button" className="rounded-sm text-left text-caption text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => onSeek(word.start)}>
+      <button type="button" className="rounded-sm text-left text-footnote text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => onSeek(word.start)}>
         <span className="font-mono tabular-nums">{clock(word.start)}</span> {near(index - AROUND, index)} <b className="font-semibold text-foreground">{word.text}</b> {near(index + 1, index + 1 + AROUND)}
       </button>
       <span className="flex items-center gap-1.5">
@@ -48,7 +48,7 @@ function CorrectionRow({ item, busy, onSeek, onToggle }: { item: WordCorrection;
   const { t } = useI18n();
   const label = item.refused ? t.words.accept : t.words.refuse;
   return (
-    <li className="flex items-center gap-2 text-caption">
+    <li className="flex items-center gap-2 text-footnote">
       <button type="button" className="min-w-0 flex-1 rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => onSeek(item.at)}>
         {item.heard && <span className={item.refused ? "font-medium" : "text-muted-foreground line-through decoration-fenix-red-9"}>{item.heard}</span>}{" "}
         <span className={item.refused ? "text-muted-foreground line-through" : "font-medium"}>{item.written || "…"}</span>
@@ -89,14 +89,14 @@ export function Words({ id, cut, keeps, chosen, disabled, onSeek, onChanged }: {
   };
 
   return (
-    <details className="border-b border-border px-4 py-3" open={shown.length > 0 || script.corrections.length > 0}>
+    <details open={shown.length > 0 || script.corrections.length > 0}>
       <summary className="cursor-pointer rounded-sm text-body-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         {t.words.title} {questions.length > 0 && <Badge variant="warning">{questions.length}</Badge>}
       </summary>
       <div className="flex flex-col gap-3 pt-2.5">
         {shown.length > 0 && (
           <div className="flex flex-col gap-2">
-            {questions.length > 0 && <p className="text-caption text-muted-foreground">{t.words.ask}</p>}
+            {questions.length > 0 && <p className="text-footnote text-muted-foreground">{t.words.ask}</p>}
             {shown.map((index) => (
               <Question key={index} words={words} index={index} busy={busy} onSeek={onSeek} onAnswer={(word) => answer(index, word)} />
             ))}
@@ -110,8 +110,8 @@ export function Words({ id, cut, keeps, chosen, disabled, onSeek, onChanged }: {
           </ul>
         )}
         <label className="flex flex-col gap-1.5">
-          <span className="text-caption font-medium">{t.words.script}</span>
-          <Textarea className="max-h-40" value={text} disabled={busy} placeholder={t.words.hint} onChange={(event) => setText(event.target.value)} />
+          <span className="text-footnote text-muted-foreground">{t.words.script}</span>
+          <Textarea className="max-h-40 bg-background/40" value={text} disabled={busy} placeholder={t.words.hint} onChange={(event) => setText(event.target.value)} />
         </label>
         <Button size="sm" variant="secondary" disabled={busy || text.trim() === script.text} loading={saving} onClick={() => void save({ text: text.trim(), refused: [] })}>
           {t.words.use}

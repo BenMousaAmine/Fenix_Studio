@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, Eye, FileText, Globe, Hammer, PencilLine, Search, ShieldCheck, Sparkles } from "lucide-react";
-import { Spinner } from "@/components/ui/spinner";
+import { WritingLoader } from "@/components/loaders/writing-loader";
 import { useI18n } from "@/lib/i18n/client";
 import { format, type Messages as Texts } from "@/lib/i18n/messages";
 import type { AgentEvent } from "@/lib/types";
@@ -33,7 +33,7 @@ export function Messages({ events, running, images, sheets, working }: { events:
       {events.map((event, i) => {
         if (event.kind === "user") {
           return (
-            <div key={i} className="ml-8 flex flex-col gap-2 self-end whitespace-pre-wrap rounded-2xl rounded-br-md bg-primary px-3 py-2 text-body-sm text-primary-foreground">
+            <div key={i} className="flex max-w-[88%] flex-col gap-2 self-end rounded-xl bg-primary px-3 py-2 text-footnote leading-[1.45] wrap-anywhere whitespace-pre-wrap text-primary-foreground">
               {images && event.images && (
                 <span className="flex flex-wrap gap-1.5">
                   {event.images.map((name) => (
@@ -47,7 +47,7 @@ export function Messages({ events, running, images, sheets, working }: { events:
         }
         if (event.kind === "text") {
           return (
-            <div key={i} className="mr-6 rounded-2xl rounded-bl-md bg-muted px-3 py-2 text-body-sm wrap-anywhere whitespace-pre-wrap">
+            <div key={i} className="max-w-[94%] rounded-xl bg-foreground/10 px-3 py-2 text-footnote leading-[1.45] wrap-anywhere whitespace-pre-wrap">
               {event.text}
             </div>
           );
@@ -57,7 +57,7 @@ export function Messages({ events, running, images, sheets, working }: { events:
           const Icon = ICONS[kind];
           if (event.sheet && sheets) {
             return (
-              <a key={i} href={`${sheets}/${event.sheet}`} target="_blank" rel="noreferrer" className="mr-6 shrink-0 overflow-hidden rounded-xl border border-border transition-colors hover:border-foreground/30" title={t.montage.seen}>
+              <a key={i} href={`${sheets}/${event.sheet}`} target="_blank" rel="noreferrer" className="max-w-[94%] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10 transition-shadow hover:ring-primary" title={t.montage.seen}>
                 <img src={`${sheets}/${event.sheet}`} alt={t.montage.seen} className="block w-full" />
               </a>
             );
@@ -86,9 +86,8 @@ export function Messages({ events, running, images, sheets, working }: { events:
         );
       })}
       {running && (
-        <div className="flex items-center gap-2 px-1 text-caption text-muted-foreground">
-          <Spinner className="size-3.5" />
-          {working}
+        <div className="self-center py-2 [--loader-size:6.5rem]">
+          <WritingLoader label={working} />
         </div>
       )}
     </>

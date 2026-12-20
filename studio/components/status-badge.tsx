@@ -12,9 +12,9 @@ const VARIANTS = {
   archived: "secondary",
 } as const;
 
-export function StatusBadge({ status, t, glass = false }: { status: ProjectStatus; t: Messages; glass?: boolean }) {
+export function StatusBadge({ status, t }: { status: ProjectStatus; t: Messages }) {
   return (
-    <Badge variant={VARIANTS[status]} appearance={glass ? "glass" : "soft"} dot>
+    <Badge variant={VARIANTS[status]} dot>
       {t.status[status]}
     </Badge>
   );

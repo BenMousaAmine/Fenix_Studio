@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink, Moon, Palette, RotateCcw, Sun, Undo2 } from "lucide-react";
+import { Heading } from "@/components/studio/parts";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Spinner } from "@/components/ui/spinner";
@@ -34,7 +35,7 @@ function Swatch({ label, value, house, disabled, onChange }: { label: string; va
         onChange={(event) => pick(event.target.value)}
       />
       <span className="flex flex-col">
-        <span className="text-caption">{label}</span>
+        <span className="text-footnote">{label}</span>
         <span className="font-mono text-caption text-muted-foreground">{value ?? t.scenario.house}</span>
       </span>
       {value && (
@@ -58,8 +59,8 @@ function LookCard({ item, chosen, proposed, disabled, onChoose }: { item: Catalo
       onPointerEnter={() => setPlaying(true)}
       onPointerLeave={() => setPlaying(false)}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60",
-        chosen ? "border-primary bg-primary/10" : "border-border hover:bg-muted/60",
+        "flex flex-col overflow-hidden rounded-xl text-left outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60",
+        chosen ? "bg-foreground/12 shadow-[0_0_0_2.5px_var(--primary)]" : "bg-foreground/6 ring-1 ring-white/10 hover:ring-white/35",
       )}
     >
       <span className="relative block aspect-[3/4] w-full overflow-hidden bg-muted">
@@ -67,11 +68,11 @@ function LookCard({ item, chosen, proposed, disabled, onChoose }: { item: Catalo
         {playing && <video src={item.preview.video} autoPlay muted loop playsInline className="absolute inset-0 size-full object-cover object-[50%_45%] motion-reduce:hidden" />}
       </span>
       <span className="flex min-h-9 items-center gap-1.5 px-2.5 py-1.5">
-        <span className="truncate text-caption font-medium">{item.title[locale] ?? item.title.en}</span>
+        <span className="truncate text-footnote font-medium">{item.title[locale] ?? item.title.en}</span>
         {chosen && <Check className="ml-auto size-3.5 shrink-0 text-primary" />}
       </span>
       {proposed && (
-        <span className="flex items-center gap-1 px-2.5 pb-2 text-caption text-primary">
+        <span className="flex items-center gap-1 px-2.5 pb-2 text-caption text-fenix-blue-11">
           <Palette className="size-3 shrink-0" />
           {t.scenario.lookProposed}
         </span>
@@ -121,9 +122,9 @@ export function LookPicker({
   const reason = look.preset !== null && look.preset === state.proposed ? state.why.split("\n")[0] : undefined;
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-body-sm font-semibold">{t.scenario.look}</h3>
+      <Heading>{t.scenario.look}</Heading>
       {state.deciding && (
-        <p role="status" className="flex items-center gap-2 text-caption text-muted-foreground">
+        <p role="status" className="flex items-center gap-2 text-footnote text-muted-foreground">
           <Spinner className="size-3.5" />
           {t.scenario.lookDeciding}
         </p>
@@ -133,9 +134,9 @@ export function LookPicker({
           <LookCard key={item.id} item={item} chosen={item === current} proposed={item.name === state.proposed} disabled={disabled} onChoose={() => onChange({ preset: item.name as LookName })} />
         ))}
       </div>
-      {current && <p className="text-caption text-muted-foreground">{reason || (current.description[locale] ?? current.description.en)}</p>}
+      {current && <p className="text-footnote leading-relaxed text-foreground/80">{reason || (current.description[locale] ?? current.description.en)}</p>}
       {current?.look && (
-        <a href={current.look.sheet} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-caption text-muted-foreground hover:text-foreground">
+        <a href={current.look.sheet} target="_blank" rel="noreferrer" className="flex w-fit items-center gap-1.5 rounded-sm text-footnote text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
           <ExternalLink className="size-3 shrink-0" />
           {t.scenario.lookSheet}
         </a>

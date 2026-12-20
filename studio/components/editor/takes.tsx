@@ -11,7 +11,7 @@ function TakeLine({ advice }: { advice: TakeAdvice }) {
   const Icon = advice.verdict === "redo" ? TriangleAlert : Info;
   const text = t.takes.topics[advice.id];
   return (
-    <li className="flex items-start gap-2 text-caption">
+    <li className="flex items-start gap-2 text-footnote">
       <Icon className={advice.verdict === "redo" ? "mt-0.5 size-3.5 shrink-0 text-danger-text" : "mt-0.5 size-3.5 shrink-0 text-muted-foreground"} />
       <span className="flex flex-col">
         <span className="font-medium">
@@ -28,10 +28,10 @@ export function Takes({ advice }: { advice: readonly TakeAdvice[] }) {
   if (advice.length === 0) return null;
   const weak = advice.filter((item) => item.verdict !== "good").toSorted((a, b) => ORDER[a.verdict] - ORDER[b.verdict]);
   return (
-    <details className="border-b border-border px-4 py-3" open={weak.some((item) => item.verdict === "redo")}>
+    <details open={weak.some((item) => item.verdict === "redo")}>
       <summary className="cursor-pointer rounded-sm text-body-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">{t.takes.title}</summary>
       {weak.length === 0 ? (
-        <p className="flex items-center gap-2 pt-2 text-caption text-muted-foreground">
+        <p className="flex items-center gap-2 pt-2 text-footnote text-muted-foreground">
           <CheckCircle2 className="size-3.5 text-success" />
           {t.takes.good}
         </p>

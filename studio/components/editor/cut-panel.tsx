@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { CheckCircle2, Scissors } from "lucide-react";
+import { Panel, Subheading } from "@/components/studio/parts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { gaps, keptSeconds, type Span } from "@/lib/cut";
@@ -14,6 +15,7 @@ import { clock, reasonOf, spokenIn } from "./time";
 const REASON_BADGE = { restart: "warning", noise: "danger", pause: "secondary", cut: "info" } as const;
 
 export function CutPanel({
+  screen,
   id,
   chosen,
   onChanged,
@@ -25,6 +27,7 @@ export function CutPanel({
   onSeek,
   onApply,
 }: {
+  screen: ReactNode;
   id: string;
   chosen: number | null;
   onChanged: () => Promise<void>;
@@ -46,56 +49,54 @@ export function CutPanel({
   const pauseSeconds = pauses.reduce((sum, item) => sum + item.gap[1] - item.gap[0], 0);
 
   return (
-    <section className="flex min-h-0 flex-col rounded-2xl border border-border bg-card">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="text-body-sm font-semibold">{t.editor.summary}</h2>
-      </div>
-      <div className="grid grid-cols-3 gap-2 px-4 py-3">
-        {[
-          [t.editor.original, clock(cut.duration)],
-          [t.editor.final, clock(keptSeconds(keeps))],
-          [t.editor.pieces, String(keeps.length)],
-        ].map(([label, value]) => (
-          <div key={label} className="flex flex-col gap-0.5 rounded-xl bg-muted/60 px-2.5 py-2">
-            <span className="text-caption text-muted-foreground">{label}</span>
-            <span className="font-mono text-body-sm font-semibold tabular-nums">{value}</span>
-          </div>
-        ))}
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-3">
-        <div className="-mx-4">
-          <Words id={id} cut={cut} keeps={keeps} chosen={chosen} disabled={applying} onSeek={onSeek} onChanged={onChanged} />
-          <Takes advice={takes} />
+    <Panel label={t.editor.summary} side="right" className="flex flex-col p-0">
+      <div className="grid shrink-0 grid-cols-[7rem_minmax(0,1fr)] items-end gap-4 p-4">
+        {screen}
+        <div className="flex flex-col gap-1.5">
+          <Subheading>{t.editor.final}</Subheading>
+          <p className="font-mono text-[2rem] leading-none font-semibold tracking-[-0.04em] tabular-nums">{clock(keptSeconds(keeps))}</p>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-footnote">
+            <dt className="text-muted-foreground">{t.editor.original}</dt>
+            <dd className="font-mono tabular-nums">{clock(cut.duration)}</dd>
+            <dt className="text-muted-foreground">{t.editor.pieces}</dt>
+            <dd className="font-mono tabular-nums">{keeps.length}</dd>
+          </dl>
         </div>
-        <h3 className="text-caption font-medium text-muted-foreground">{t.editor.removed}</h3>
-        {spoken.length === 0 && pauses.length === 0 && <p className="text-caption text-muted-foreground">{t.editor.nothingRemoved}</p>}
-        {spoken.map(({ gap, reason, text }) => (
-          <button
-            key={`${gap[0]}`}
-            type="button"
-            onClick={() => onSeek(gap[0])}
-            className="flex flex-col items-start gap-1 rounded-xl border border-border px-3 py-2 text-left transition-colors hover:bg-accent"
-          >
-            <span className="flex w-full items-center justify-between gap-2">
-              <Badge variant={REASON_BADGE[reason]}>{t.editor.reasons[reason]}</Badge>
-              <span className="font-mono text-caption text-muted-foreground tabular-nums">{clock(gap[0])}</span>
-            </span>
-            <span className="text-caption line-through decoration-fenix-red-9">{text}</span>
-          </button>
-        ))}
-        {pauses.length > 0 && (
-          <div className="flex items-center justify-between rounded-xl border border-dashed border-border px-3 py-2">
-            <Badge variant="secondary">{t.editor.reasons.pause}</Badge>
-            <span className="font-mono text-caption text-muted-foreground tabular-nums">
-              {pauses.length} × · {pauseSeconds.toFixed(1)} s
-            </span>
-          </div>
-        )}
       </div>
-      <div className="flex flex-col gap-2 border-t border-border px-4 py-3">
-        {dirty && !applying && <span className="text-caption text-warning-text">{t.editor.unsaved}</span>}
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-1 [scrollbar-width:thin]">
+        <Words id={id} cut={cut} keeps={keeps} chosen={chosen} disabled={applying} onSeek={onSeek} onChanged={onChanged} />
+        <Takes advice={takes} />
+        <div className="flex flex-col gap-1.5">
+          <Subheading>{t.editor.removed}</Subheading>
+          {spoken.length === 0 && pauses.length === 0 && <p className="text-footnote">{t.editor.nothingRemoved}</p>}
+          <ul className="-mx-2 flex flex-col">
+            {spoken.map(({ gap, reason, text }) => (
+              <li key={`${gap[0]}`}>
+                <button type="button" onClick={() => onSeek(gap[0])} className="flex w-full flex-col items-start gap-1 rounded-lg px-2 py-1.5 text-left outline-none transition-colors hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring">
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <Badge variant={REASON_BADGE[reason]}>{t.editor.reasons[reason]}</Badge>
+                    <span className="font-mono text-caption text-muted-foreground tabular-nums">{clock(gap[0])}</span>
+                  </span>
+                  <span className="text-footnote text-foreground/80 line-through decoration-fenix-red-9">{text}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {pauses.length > 0 && (
+            <p className="flex items-center justify-between text-footnote">
+              <Badge variant="secondary">{t.editor.reasons.pause}</Badge>
+              <span className="font-mono text-caption text-muted-foreground tabular-nums">
+                {pauses.length} × · {pauseSeconds.toFixed(1)} s
+              </span>
+            </p>
+          )}
+        </div>
+        <p className="text-footnote leading-relaxed text-muted-foreground">{t.editor.transcriptHint}</p>
+      </div>
+      <div className="flex shrink-0 flex-col gap-2.5 p-4">
+        {dirty && !applying && <span className="text-footnote text-warning-text">{t.editor.unsaved}</span>}
         {!dirty && !applying && (
-          <span className="flex items-center gap-1.5 text-caption text-success-text">
+          <span className="flex items-center gap-1.5 text-footnote text-success-text">
             <CheckCircle2 className="size-3.5" />
             {t.editor.saved}
           </span>
@@ -106,6 +107,6 @@ export function CutPanel({
         </Button>
         <p className="text-caption text-muted-foreground">{t.editor.shortcuts}</p>
       </div>
-    </section>
+    </Panel>
   );
 }

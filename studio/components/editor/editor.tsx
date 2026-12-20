@@ -2,23 +2,28 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Redo2, RotateCcw, Undo2 } from "lucide-react";
+import { AlertTriangle, ChevronLeft, Redo2, RotateCcw, Undo2 } from "lucide-react";
 import { PrepareProgress } from "@/components/prepare-progress";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
+import { moveLight, useRoomLight } from "@/components/studio/light";
+import { Stage } from "@/components/studio/parts";
+import { thumbAddress } from "@/components/studio/screen";
+import { NewVideoLink, Preferences, TopBar } from "@/components/studio/top-bar";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toast";
 import { nextKept, outputTime, keptSeconds, subtract, union, wordKept, wordRange, type Span } from "@/lib/cut";
 import type { CatalogItem } from "@/lib/catalog-types";
 import { useI18n } from "@/lib/i18n/client";
-import type { ProjectState } from "@/lib/types";
-import { Archived, ArchiveButton, archiving } from "./archive";
+import type { FilmInfo, JobInfo, ProjectState, ShelfItem } from "@/lib/types";
+import { Archived, archiving } from "./archive";
 import { CutPanel } from "./cut-panel";
 import { Export } from "./export";
 import { Montage } from "./montage";
 import { Review } from "./review";
 import { Scenario } from "./scenario";
-import { Player } from "./player";
+import { CutScreen, CutTransport, CutWords } from "./player";
+import { ProjectMenu } from "./project-menu";
 import { Timeline } from "./timeline";
 import { Transcript, type Selection } from "./transcript";
 import { useHistory } from "./use-history";
@@ -33,7 +38,44 @@ function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 }
 
-export function Editor({ initial, blocks, styles }: { initial: ProjectState; blocks: readonly CatalogItem[]; styles: readonly { id: string; name: string }[] }) {
+function CutHistory({ history, disabled }: { history: { undo: () => void; redo: () => void; canUndo: boolean; canRedo: boolean }; disabled: boolean }) {
+  const { t } = useI18n();
+  return (
+    <span className="flex items-center">
+      <Button variant="ghost" size="icon-sm" onClick={history.undo} disabled={!history.canUndo || disabled} aria-label={t.editor.undo}>
+        <Undo2 />
+      </Button>
+      <Button variant="ghost" size="icon-sm" onClick={history.redo} disabled={!history.canRedo || disabled} aria-label={t.editor.redo}>
+        <Redo2 />
+      </Button>
+    </span>
+  );
+}
+
+function Failure({ job, onRetry }: { job: JobInfo; onRetry: () => void }) {
+  const { t } = useI18n();
+  const title = job.kind === "prepare" ? t.prepare.failed : job.kind === "archive" || job.kind === "restore" ? t.archive.failed : t.montage.failed;
+  return (
+    <div role="alert" className="mx-2.5 mb-2.5 flex shrink-0 flex-wrap items-center gap-3 rounded-2xl border border-fenix-red-7 bg-danger-soft px-4 py-2.5 text-danger-text">
+      <AlertTriangle className="size-4" />
+      <span className="text-body-sm font-medium">{title}</span>
+      {job.error && <code className="max-w-xl truncate text-caption">{job.error.split("\n").at(-1)}</code>}
+      {job.kind === "prepare" && (
+        <Button variant="outline" size="sm" className="ml-auto" onClick={onRetry}>
+          <RotateCcw />
+          {t.prepare.retry}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function lightOf({ project, montage, preview, thumb }: ProjectState, mode: Mode): FilmInfo | null {
+  if (mode === "cut" && preview) return { src: `/api/projects/${project.id}/files/preview/filmstrip.jpg`, count: preview.count };
+  return montage.film ?? (thumb ? { src: thumbAddress(project.id), count: 1 } : null);
+}
+
+export function Editor({ initial, blocks, styles, shelf }: { initial: ProjectState; blocks: readonly CatalogItem[]; styles: readonly { id: string; name: string }[]; shelf: readonly ShelfItem[] }) {
   const { t } = useI18n();
   const [state, setState] = useState(initial);
   const { project, cut, preview } = state;
@@ -62,7 +104,7 @@ export function Editor({ initial, blocks, styles }: { initial: ProjectState; blo
 
   useEffect(() => reset(JSON.parse(savedKey) as Span[]), [savedKey, reset]);
 
-  const waiting = running || state.scenario.running || state.scenario.look.deciding || state.scenario.voice.running || (cut !== null && preview === null);
+  const waiting = running || state.scenario.running || state.scenario.look.deciding || state.scenario.voice.running || state.montage.filming || (cut !== null && preview === null);
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => void refresh(), 1500);
@@ -93,6 +135,11 @@ export function Editor({ initial, blocks, styles }: { initial: ProjectState; blo
   }, [playing]);
 
   const duration = cut?.duration ?? 0;
+
+  useRoomLight(lightOf(state, mode));
+  useEffect(() => {
+    if (mode === "cut" && duration > 0) moveLight(time / duration);
+  }, [mode, time, duration]);
 
   const seek = useCallback(
     (to: number): void => {
@@ -210,106 +257,92 @@ export function Editor({ initial, blocks, styles }: { initial: ProjectState; blo
 
   const failed = state.job?.status === "failed" && !(state.job.kind === "archive" && !state.job.error) ? state.job : null;
 
-  return (
-    <div className="flex h-[calc(100dvh-4.25rem)] flex-col gap-3 px-4 pt-3 pb-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href="/" className="flex items-center gap-1.5 text-body-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" />
-          {t.editor.back}
-        </Link>
-        <h1 className="max-w-80 truncate text-body font-semibold">{project.title}</h1>
-        <StatusBadge status={state.status} t={t} />
-        <div className="mx-auto">
-          <SegmentedControl<Mode>
-            value={mode}
-            onValueChange={(next) => {
-              pause();
-              setMode(next);
-            }}
-            material="liquid"
-            size="sm"
-          >
-            {MODES.filter((item) => item !== "cut" || !generated).map((item) => {
-              const open = (item === "cut" && !away) || (item === "scenario" && editable) || (item === "edit" && editable && (state.montage.timeline !== null || state.montage.events.length > 0 || (state.scenario.confirmed && state.scenario.voice.running))) || ((item === "review" || item === "export") && !away && state.montage.timeline !== null);
-              return (
-                <SegmentedControlItem key={item} value={item} disabled={!open} title={open ? undefined : t.editor.soon}>
-                  {t.editor.modes[item]}
-                </SegmentedControlItem>
-              );
-            })}
-          </SegmentedControl>
-        </div>
-        {!away && <ArchiveButton state={state} onChanged={refresh} />}
-        <div className={mode === "cut" && !away ? "flex items-center gap-1" : "invisible flex items-center gap-1"}>
-          <Button variant="ghost" size="icon-sm" onClick={history.undo} disabled={!history.canUndo || running} aria-label={t.editor.undo}>
-            <Undo2 />
-          </Button>
-          <Button variant="ghost" size="icon-sm" onClick={history.redo} disabled={!history.canRedo || running} aria-label={t.editor.redo}>
-            <Redo2 />
-          </Button>
-        </div>
-      </div>
+  const isOpen = (item: Mode): boolean =>
+    (item === "cut" && !away) ||
+    (item === "scenario" && editable) ||
+    (item === "edit" && editable && (state.montage.timeline !== null || state.montage.events.length > 0 || (state.scenario.confirmed && state.scenario.voice.running))) ||
+    ((item === "review" || item === "export") && !away && state.montage.timeline !== null);
 
-      {failed && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-fenix-red-7 bg-danger-soft px-4 py-3">
-          <AlertTriangle className="size-4 text-danger-text" />
-          <span className="text-body-sm font-medium text-danger-text">{failed.kind === "prepare" ? t.prepare.failed : failed.kind === "archive" || failed.kind === "restore" ? t.archive.failed : t.montage.failed}</span>
-          {failed.error && <code className="max-w-xl truncate text-caption text-danger-text">{failed.error.split("\n").at(-1)}</code>}
-          {failed.kind === "prepare" && (
-            <Button variant="outline" size="sm" className="ml-auto" onClick={() => void retry()}>
-              <RotateCcw />
-              {t.prepare.retry}
-            </Button>
-          )}
-        </div>
-      )}
+  const choose = (next: Mode): void => {
+    pause();
+    setMode(next);
+  };
+
+  return (
+    <>
+      <TopBar
+        left={
+          <>
+            <Link href="/" aria-label={t.editor.back} title={t.editor.back} data-slot="button" data-variant="ghost" className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
+              <ChevronLeft />
+            </Link>
+            <ProjectMenu state={state} shelf={shelf} away={away} onChanged={refresh} />
+            <span className="hidden shrink-0 sm:inline-flex lg:max-xl:hidden">
+              <StatusBadge status={state.status} t={t} />
+            </span>
+            {mode === "cut" && !away && <CutHistory history={history} disabled={running} />}
+          </>
+        }
+        center={
+          <SegmentedControl<Mode> aria-label={project.title} value={mode} onValueChange={choose} material="liquid" size="sm" className="min-w-max">
+            {MODES.filter((item) => item !== "cut" || !generated).map((item) => (
+              <SegmentedControlItem key={item} value={item} disabled={!isOpen(item)} title={isOpen(item) ? undefined : t.editor.soon}>
+                {t.editor.modes[item]}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        }
+        right={
+          <>
+            <Preferences />
+            <NewVideoLink variant="secondary" compact />
+          </>
+        }
+      />
+
+      {failed && <Failure job={failed} onRetry={() => void retry()} />}
 
       {away ? (
         <Archived state={state} onChanged={refresh} />
       ) : editable && mode === "scenario" ? (
         <Scenario state={state} blocks={blocks} onChanged={refresh} onProduce={() => setMode("edit")} />
       ) : editable && mode === "review" && state.montage.timeline ? (
-        <Review state={state} styles={styles} onChanged={refresh} />
+        <Review state={state} timeline={state.montage.timeline} styles={styles} onChanged={refresh} />
       ) : editable && mode === "export" && state.montage.timeline ? (
-        <Export state={state} onChanged={refresh} />
+        <Export state={state} timeline={state.montage.timeline} onChanged={refresh} />
       ) : editable && mode === "edit" ? (
         <Montage state={state} blocks={blocks} styles={styles} onChanged={refresh} />
       ) : cut ? (
         <>
-          <div className="grid min-h-0 flex-1 grid-cols-[minmax(240px,320px)_minmax(0,1fr)_minmax(240px,300px)] gap-3">
-            <Transcript
-              words={cut.words}
-              keeps={keeps}
-              current={current}
-              playing={playing}
-              selection={selection}
-              onSelect={setSelection}
-              onSeek={seek}
-              onToggle={toggleSelection}
-            />
-            <Player
-              id={project.id}
-              ready={preview !== null}
-              thumb={state.thumb}
-              videoRef={video}
-              playing={playing}
-              position={outputTime(keeps, time)}
-              length={keptSeconds(keeps)}
-              onToggle={toggle}
-              onPrevious={() => jumpPiece(-1)}
-              onNext={() => jumpPiece(1)}
-              onStopped={() => setPlaying(false)}
-            />
-            <CutPanel id={project.id} cut={cut} chosen={selection && selection.from === selection.to ? selection.from : null} onChanged={refresh}
-              takes={state.takes} keeps={keeps} dirty={dirty} applying={running || sending} onSeek={seek} onApply={() => void apply()} />
-          </div>
+          <Stage
+            right={
+              <CutPanel
+                screen={<CutScreen id={project.id} ready={preview !== null} thumb={state.thumb} videoRef={video} onToggle={toggle} onStopped={() => setPlaying(false)} />}
+                id={project.id}
+                cut={cut}
+                chosen={selection && selection.from === selection.to ? selection.from : null}
+                onChanged={refresh}
+                takes={state.takes}
+                keeps={keeps}
+                dirty={dirty}
+                applying={running || sending}
+                onSeek={seek}
+                onApply={() => void apply()}
+              />
+            }
+          >
+            <Transcript words={cut.words} keeps={keeps} current={current} playing={playing} selection={selection} onSelect={setSelection} onSeek={seek} />
+            <CutTransport ready={preview !== null} playing={playing} position={outputTime(keeps, time)} length={keptSeconds(keeps)} onToggle={toggle} onPrevious={() => jumpPiece(-1)} onNext={() => jumpPiece(1)}>
+              {selection && <CutWords kept={cut.words.slice(selection.from, selection.to + 1).every((word) => wordKept(keeps, word))} onToggle={toggleSelection} />}
+            </CutTransport>
+          </Stage>
           <Timeline id={project.id} duration={cut.duration} keeps={keeps} preview={preview} time={time} playing={playing} onSeek={seek} />
         </>
       ) : running ? (
-        <div className="mx-auto w-full max-w-xl pt-10">
+        <div className="grid flex-1 place-items-center px-5 py-10">
           <PrepareProgress steps={state.prepare} />
         </div>
       ) : null}
-    </div>
+    </>
   );
 }

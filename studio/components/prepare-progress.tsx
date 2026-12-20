@@ -12,7 +12,7 @@ export function PrepareProgress({ steps }: { steps: ProjectState["prepare"] }) {
   const done = steps.filter((step) => step.done).length;
   const current = steps.findIndex((step) => !step.done);
   return (
-    <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-6">
+    <section data-material="frosted-thick" className="flex w-full max-w-xl flex-col gap-5 rounded-2xl p-6">
       <div className="flex flex-col gap-1">
         <h2 className="text-title-sm">{t.prepare.title}</h2>
         <p className="text-body-sm text-muted-foreground">{t.prepare.subtitle}</p>

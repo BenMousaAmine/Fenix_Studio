@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Cloud, CloudDownload, CloudUpload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CloudDownload, CloudUpload } from "lucide-react";
+import { thumbAddress } from "@/components/studio/screen";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/client";
@@ -21,51 +23,49 @@ export function archiving(state: ProjectState): boolean {
   return state.job?.status === "running" && (state.job.kind === "archive" || state.job.kind === "restore");
 }
 
-export function ArchiveButton({ state, onChanged }: { state: ProjectState; onChanged: () => Promise<void> }) {
+export function ArchiveDialog({ id, open, onOpenChange, onChanged }: { id: string; open: boolean; onOpenChange: (open: boolean) => void; onChanged: () => Promise<void> }) {
   const { t } = useI18n();
-  const { id } = state.project;
-  const [open, setOpen] = useState(false);
   const [weight, setWeight] = useState<ArchiveWeight | null>(null);
 
-  const ask = async (): Promise<void> => {
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
     setWeight(null);
-    setOpen(true);
-    const response = await fetch(`/api/projects/${id}/archive`, { cache: "no-store" });
-    if (response.ok) setWeight((await response.json()) as ArchiveWeight);
-    else setOpen(false);
-  };
+    void fetch(`/api/projects/${id}/archive`, { cache: "no-store" }).then(async (response) => {
+      if (!active) return;
+      if (response.ok) setWeight((await response.json()) as ArchiveWeight);
+      else onOpenChange(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id, open, onOpenChange]);
 
   const start = async (): Promise<void> => {
-    setOpen(false);
+    onOpenChange(false);
     await send(id, "archive");
     await onChanged();
   };
 
   return (
-    <>
-      <Button variant="ghost" size="sm" disabled={state.job?.status === "running" || state.scenario.running || state.scenario.voice.running} onClick={() => void ask()}>
-        <Cloud />
-        {t.archive.open}
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent closeLabel={t.archive.cancel}>
-          <DialogHeader>
-            <DialogTitle>{t.archive.title}</DialogTitle>
-            <DialogDescription>{weight ? format(t.archive.body, { sent: megabytes(weight.sent), freed: megabytes(weight.freed) }) : t.archive.weighing}</DialogDescription>
-          </DialogHeader>
-          <p className="text-body-sm font-medium">{t.archive.safe}</p>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              {t.archive.cancel}
-            </Button>
-            <Button disabled={weight === null} onClick={() => void start()}>
-              <CloudUpload />
-              {t.archive.start}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent closeLabel={t.archive.cancel}>
+        <DialogHeader>
+          <DialogTitle>{t.archive.title}</DialogTitle>
+          <DialogDescription>{weight ? format(t.archive.body, { sent: megabytes(weight.sent), freed: megabytes(weight.freed) }) : t.archive.weighing}</DialogDescription>
+        </DialogHeader>
+        <p className="text-body-sm font-medium">{t.archive.safe}</p>
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            {t.archive.cancel}
+          </Button>
+          <Button disabled={weight === null} onClick={() => void start()}>
+            <CloudUpload />
+            {t.archive.start}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -83,39 +83,37 @@ export function Archived({ state, onChanged }: { state: ProjectState; onChanged:
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 text-center">
-      {state.thumb && <img src={`/api/projects/${project.id}/files/thumb.jpg`} alt="" className="aspect-[9/16] w-40 rounded-2xl object-cover shadow-md" />}
-      {busy ? (
-        <div className="flex w-full flex-col gap-3">
-          <span className="flex items-center justify-center gap-2 text-body font-semibold">
-            <Spinner className="size-4" />
-            {phase}
-          </span>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${share * 100}%` }} />
-          </div>
-          {progress && <span className="font-mono text-caption text-muted-foreground">{format(t.archive.amount, { done: megabytes(progress.done), total: megabytes(progress.total) })}</span>}
-          <p className="text-body-sm text-muted-foreground">{progress?.phase === "upload" ? `${t.archive.queue} ${t.archive.wait}` : t.archive.wait}</p>
-          {job?.kind === "archive" && (
-            <Button variant="outline" size="sm" className="mx-auto" onClick={() => void act("cancel")}>
-              {t.archive.cancel}
-            </Button>
-          )}
-        </div>
-      ) : archive ? (
-        <>
-          <div className="flex flex-col gap-1">
-            <h2 className="text-body font-semibold">{t.archive.archived}</h2>
-            <p className="text-body-sm text-muted-foreground">
+    <div className="grid flex-1 items-center gap-x-14 gap-y-8 px-5 py-6 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:px-14">
+      <div className="order-last flex flex-col items-start gap-5 lg:order-none">
+        {busy ? (
+          <>
+            <h2 className="flex items-center gap-3 text-title-lg">
+              <Spinner className="size-5" />
+              {phase}
+            </h2>
+            <Progress aria-label={phase} value={Math.round(share * 100)} />
+            {progress && <span className="font-mono text-footnote text-foreground/75 tabular-nums">{format(t.archive.amount, { done: megabytes(progress.done), total: megabytes(progress.total) })}</span>}
+            <p className="text-body text-foreground/85">{progress?.phase === "upload" ? `${t.archive.queue} ${t.archive.wait}` : t.archive.wait}</p>
+            {job?.kind === "archive" && (
+              <Button variant="secondary" onClick={() => void act("cancel")}>
+                {t.archive.cancel}
+              </Button>
+            )}
+          </>
+        ) : archive ? (
+          <>
+            <h2 className="text-display-sm text-balance">{t.archive.archived}</h2>
+            <p className="text-body-lg text-foreground/85">
               {format(t.archive.since, { date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(archive.at)), size: megabytes(archive.back) })}
             </p>
-          </div>
-          <Button onClick={() => void act("restore")}>
-            <CloudDownload />
-            {t.archive.restore}
-          </Button>
-        </>
-      ) : null}
+            <Button size="lg" onClick={() => void act("restore")}>
+              <CloudDownload />
+              {t.archive.restore}
+            </Button>
+          </>
+        ) : null}
+      </div>
+      {state.thumb && <img src={thumbAddress(project.id)} alt="" className="aspect-[9/16] h-[min(36rem,60dvh)] rounded-[1.75rem] object-cover shadow-2xl ring-1 ring-white/15" />}
     </div>
   );
 }

@@ -162,7 +162,7 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
       <div className="m-auto flex max-w-xs flex-col items-center gap-3 text-center">
         <AudioLines className="size-8 text-muted-foreground" />
         <p className="text-body-sm font-medium">{t.voice.noLines}</p>
-        <p className="text-caption text-muted-foreground">{t.voice.noLinesHint}</p>
+        <p className="text-footnote text-foreground/70">{t.voice.noLinesHint}</p>
       </div>
     );
   }
@@ -171,12 +171,13 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
     <div className="flex min-h-0 flex-1 flex-col gap-5">
       {recorded ? (
         <div
-          className={cn("flex shrink-0 flex-col items-center gap-5 rounded-2xl border px-6 py-7 text-center transition-colors", recording ? "border-fenix-red-9" : "border-border")}
+          data-material="frosted-regular"
+          className={cn("flex shrink-0 flex-col items-center gap-5 rounded-2xl px-6 py-8 text-center transition-shadow", recording && "shadow-[0_0_0_2px_var(--fenix-red-9)]")}
         >
           {voice.whole ? (
             <>
               <p className="text-body font-semibold">{t.voice.wholeReady}</p>
-              <p className="max-w-md text-caption text-muted-foreground">{t.voice.wholeHint}</p>
+              <p className="max-w-md text-footnote text-foreground/70">{t.voice.wholeHint}</p>
               <span className="flex gap-2">
                 <Button variant="outline" onClick={() => voice.whole && play(voice.whole.url)}>
                   {playing === voice.whole.url ? <Square /> : <Play />}
@@ -191,7 +192,7 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
           ) : (
             line && (
               <>
-                <p className="max-w-2xl text-3xl leading-snug font-semibold text-balance">{line.text}</p>
+                <p className="max-w-2xl text-[clamp(1.5rem,2.4vw,2.25rem)] leading-[1.15] font-semibold tracking-[-0.02em] text-balance">{line.text}</p>
                 <div className="flex items-center gap-4">
                   <Button size="lg" variant={recording ? "destructive" : "primary"} onClick={() => (recording ? stop() : void start())} loading={saving} disabled={locked}>
                     {recording ? <Square /> : <Mic />}
@@ -213,7 +214,7 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
                     )
                   )}
                 </div>
-                <p className="text-caption text-muted-foreground">{t.voice.space}</p>
+                <p className="text-footnote text-foreground/70">{t.voice.space}</p>
               </>
             )
           )}
@@ -225,12 +226,12 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
             {voice.ready ? t.voice.allReady : t.voice.generate}
           </Button>
           {voice.running && (
-            <span className="flex items-center gap-2 text-caption text-muted-foreground">
+            <span className="flex items-center gap-2 text-footnote text-foreground/70">
               <Spinner className="size-3.5" />
               {voice.progress && voice.progress.total > 0 ? format(t.voice.speaking, { done: voice.progress.done, total: voice.progress.total }) : t.voice.warming}
             </span>
           )}
-          {!card.voice.speaker && <span className="text-caption text-muted-foreground">{t.voice.chooseFirst}</span>}
+          {!card.voice.speaker && <span className="text-footnote text-foreground/70">{t.voice.chooseFirst}</span>}
         </div>
       )}
       {voice.error && !voice.running && <p className="text-caption text-danger-text">{voice.error}</p>}
@@ -241,9 +242,9 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
           return (
             <li
               key={item.beat}
-              className={cn("flex items-start gap-3 rounded-xl p-3 transition-colors", recorded && !voice.whole && i === active ? "bg-primary/10" : "hover:bg-muted/50")}
+              className={cn("flex items-start gap-3 rounded-xl p-3 transition-colors", recorded && !voice.whole && i === active ? "bg-foreground/12" : "hover:bg-foreground/6")}
             >
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border border-border font-mono text-caption">
+              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-foreground/12 font-mono text-caption">
                 {item.take || voice.whole ? <Check className="size-3.5 text-success-text" /> : i + 1}
               </span>
               {open ? (
@@ -254,7 +255,7 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
                     void post({ action: "line", beat: item.beat, say: editing.text }).then((ok) => ok && setEditing(null));
                   }}
                 >
-                  <Textarea rows={2} autoFocus value={editing.text} onChange={(event) => setEditing({ beat: item.beat, text: event.target.value })} />
+                  <Textarea rows={2} autoFocus className="bg-background/40" value={editing.text} onChange={(event) => setEditing({ beat: item.beat, text: event.target.value })} />
                   <span className="flex gap-2">
                     <Button size="xs" type="submit">
                       {t.voice.save}
@@ -265,7 +266,7 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
                   </span>
                 </form>
               ) : (
-                <button type="button" className="flex-1 text-left text-body-sm" onClick={() => setActive(i)} disabled={recording}>
+                <button type="button" className="flex-1 rounded-sm text-left text-body leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setActive(i)} disabled={recording}>
                   {item.text}
                 </button>
               )}
@@ -273,7 +274,7 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
                 <span className="flex shrink-0 items-center">
                   {item.take && (
                     <>
-                      <span className="mr-1 font-mono text-caption text-muted-foreground tabular-nums">{item.take.seconds.toFixed(1)} s</span>
+                      <span className="mr-1 font-mono text-footnote text-foreground/70 tabular-nums">{item.take.seconds.toFixed(1)} s</span>
                       <Button size="icon-sm" variant="ghost" aria-label={t.voice.listen} onClick={() => item.take && play(item.take.url)}>
                         {playing === item.take.url ? <Square /> : <Play />}
                       </Button>
@@ -305,7 +306,7 @@ export function Voice({ id, card, voice, locked, onChanged }: { id: string; card
       </ol>
 
       {recorded && !voice.whole && (
-        <div className="flex flex-wrap items-center gap-3 text-caption text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-footnote text-foreground/70">
           <span>{format(t.voice.count, { done, total: voice.lines.length })}</span>
           <Button size="xs" variant="ghost" className="ml-auto" onClick={() => picker.current?.click()} disabled={saving || recording}>
             <Upload />

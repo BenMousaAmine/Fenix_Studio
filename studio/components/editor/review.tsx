@@ -1,241 +1,142 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { MessageSquarePlus, Send, ShieldCheck, Trash2, Wrench } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import { Eye } from "lucide-react";
+import { ClipsRow } from "@/components/studio/clips";
+import { Panel, Stage, Subheading } from "@/components/studio/parts";
+import { player } from "@/components/studio/player";
+import { buildAddress, Screen, thumbAddress } from "@/components/studio/screen";
+import { at, Marks, Row, Strip, type Mark } from "@/components/studio/strip";
+import { Transport } from "@/components/studio/transport";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/client";
 import { format, type Messages } from "@/lib/i18n/messages";
-import type { ProjectState, ReviewIssue } from "@/lib/types";
-import { HfPlayer, type PlayerHandle } from "./hf-player";
-import { PlanTimeline } from "./plan-timeline";
-import { clock } from "./time";
+import type { FinishState, ProjectState, ReviewComment, ReviewIssue, Timeline } from "@/lib/types";
+import { Comments } from "./comments";
+import { CriticReport, issueText } from "./critic-report";
 
-type IssueCode = keyof Messages["review"]["issues"];
+type Tab = "critic" | "comments";
+type Style = { readonly id: string; readonly name: string };
 
-export function Review({ state, styles, onChanged }: { state: ProjectState; styles: readonly { id: string; name: string }[]; onChanged: () => Promise<void> }) {
+function marksOf(t: Messages, { review, critique }: FinishState): Mark[] {
+  const issues = review?.issues.flatMap((issue) => (issue.at === undefined ? [] : [{ at: issue.at, title: issueText(t, issue), tone: issue.level ?? "block" }])) ?? [];
+  const defects = critique?.defects.flatMap((defect) => (defect.at === null ? [] : [{ at: defect.at, title: defect.see, tone: defect.level }])) ?? [];
+  return [...issues, ...defects];
+}
+
+function CommentsRow({ comments, duration }: { comments: readonly ReviewComment[]; duration: number }) {
+  const { t } = useI18n();
+  return (
+    <Row name={t.montage.tracks.comments} height={24}>
+      {comments.map((comment) => (
+        <button
+          key={comment.id}
+          type="button"
+          title={comment.text}
+          onClick={() => player.seek(comment.at)}
+          className={`absolute inset-y-0 z-[11] max-w-44 truncate rounded-md bg-fenix-white px-1.5 text-[12px] font-medium text-fenix-black outline-none focus-visible:ring-2 focus-visible:ring-ring ${comment.at > duration * 0.8 ? "-translate-x-full" : ""}`}
+          style={{ left: at(comment.at, duration) }}
+        >
+          {comment.text}
+        </button>
+      ))}
+    </Row>
+  );
+}
+
+function Analyse({ styles, busy, running, onRun }: { styles: readonly Style[]; busy: boolean; running: boolean; onRun: (style: string | null) => void }) {
+  const { t } = useI18n();
+  const [style, setStyle] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-3">
+      {styles.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <Subheading>{t.review.compareWith}</Subheading>
+          <div className="flex flex-wrap gap-1.5">
+            {[{ id: null, name: t.review.none }, ...styles].map((item) => (
+              <Button key={item.id ?? "none"} size="xs" aria-pressed={style === item.id} variant={style === item.id ? "soft" : "secondary"} onClick={() => setStyle(item.id)}>
+                {item.name}
+              </Button>
+            ))}
+          </div>
+        </div>
+      )}
+      <Button size="sm" className="w-fit" disabled={busy} loading={running} onClick={() => onRun(style)}>
+        {!running && <Eye />}
+        {running ? t.review.running : t.review.run}
+      </Button>
+    </div>
+  );
+}
+
+export function Review({ state, timeline, styles, onChanged }: { state: ProjectState; timeline: Timeline; styles: readonly Style[]; onChanged: () => Promise<void> }) {
   const { t, locale } = useI18n();
   const { project, montage, finish } = state;
+  const { review: report, comments } = finish;
   const busy = state.job?.status === "running";
-  const reviewing = busy && state.job?.kind === "review";
-  const player = useRef<PlayerHandle>(null);
-  const [time, setTime] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [draft, setDraft] = useState("");
-  const [style, setStyle] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("critic");
 
-  const post = async (url: string, body: unknown): Promise<boolean> => {
-    const response = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const post = async (action: "comments" | "review" | "agent", body: unknown): Promise<boolean> => {
+    const response = await fetch(`/api/projects/${project.id}/${action}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!response.ok) toast.error(await response.text());
     await onChanged();
     return response.ok;
   };
-
-  const issueText = (issue: ReviewIssue): string => {
-    const template = (t.review.issues as Record<string, string>)[issue.code as IssueCode] ?? issue.code;
-    return format(template, { value: issue.value, target: issue.target });
-  };
-
-  const comment = async (): Promise<void> => {
-    if (!draft.trim()) return;
-    if (await post(`/api/projects/${project.id}/comments`, { at: Math.round(time * 100) / 100, text: draft.trim() })) setDraft("");
-  };
-
-  const seek = (at: number): void => {
-    player.current?.seek(at);
-    setTime(at);
-  };
-
-  const owners: Readonly<Record<string, string>> = t.review.owners;
-  const areas: Readonly<Record<string, string>> = t.review.areas;
-  const ownerName = (owner: string): string => owners[owner] ?? owner;
-  const dot = (level: "block" | "warn" | undefined): string => (level === "warn" ? "mt-1.5 size-2 shrink-0 rounded-full bg-warning" : "mt-1.5 size-2 shrink-0 rounded-full bg-destructive");
-  const tone = (value: number): string => (value >= 85 ? "font-mono text-body-sm font-semibold text-success-text" : value >= 60 ? "font-mono text-body-sm font-semibold text-warning-text" : "font-mono text-body-sm font-semibold text-danger-text");
-  const moment = (at: number | null | undefined) =>
-    at === null || at === undefined ? null : (
-      <button type="button" className="font-mono text-caption text-primary tabular-nums" onClick={() => seek(at)}>
-        {clock(at)}
-      </button>
-    );
-  const critique = finish.critique;
-  const judgement = finish.judgement;
-  const open = finish.comments.filter((item) => item.status === "open");
-  const report = finish.review;
+  const fix = (issue: ReviewIssue): void => void post("agent", { message: format(t.review.fixMessage, { issue: issueText(t, issue) }), locale });
 
   return (
     <>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(320px,400px)] gap-3">
-        <section className="flex min-h-0 flex-col items-center justify-center rounded-2xl border border-border bg-card p-3">
-          {montage.built && (
-            <div className="aspect-[9/16] h-full max-w-full overflow-hidden rounded-xl bg-black shadow-lg">
-              <HfPlayer ref={player} src={`/api/projects/${project.id}/files/build/index.html?v=${montage.built}`} onTime={setTime} />
-            </div>
-          )}
-        </section>
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-          <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-body-sm font-semibold">
-                <ShieldCheck className="size-4 text-primary" />
+      <Stage
+        right={
+          <Panel label={t.editor.modes.review} side="right" className="flex flex-col gap-5">
+            <SegmentedControl<Tab> aria-label={t.editor.modes.review} size="sm" className="w-full shrink-0" value={tab} onValueChange={setTab}>
+              <SegmentedControlItem value="critic">
                 {t.review.critic}
-              </h2>
-              {report && <span className="font-mono text-title-sm font-semibold tabular-nums">{report.score}</span>}
-            </div>
-            {styles.length > 0 && project.kind === "footage" && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-caption text-muted-foreground">{t.review.compareWith}</span>
-                {[{ id: null, name: t.review.none }, ...styles].map((item) => (
-                  <Button key={item.id ?? "none"} size="xs" variant={style === item.id ? "primary" : "outline"} onClick={() => setStyle(item.id)}>
-                    {item.name}
-                  </Button>
-                ))}
-              </div>
-            )}
-            <Button size="sm" className="w-fit" disabled={busy} loading={reviewing} onClick={() => void post(`/api/projects/${project.id}/review`, { style, locale })}>
-              {reviewing ? t.review.running : t.review.run}
-            </Button>
-            {report ? (
+                {report && <span className="font-mono tabular-nums">{report.score}</span>}
+              </SegmentedControlItem>
+              <SegmentedControlItem value="comments">
+                {t.review.comments}
+                {comments.length > 0 && <span className="font-mono tabular-nums">{comments.length}</span>}
+              </SegmentedControlItem>
+            </SegmentedControl>
+            {tab === "critic" ? (
               <>
-                <div className="grid grid-cols-3 gap-2">
-                  {Object.entries(report.scores).map(([area, value]) => (
-                    <div key={area} className="flex flex-col gap-0.5 rounded-xl bg-muted/60 px-3 py-2">
-                      <span className="text-caption text-muted-foreground">{areas[area] ?? area}</span>
-                      <span className={tone(value)}>{value}</span>
-                    </div>
-                  ))}
-                </div>
-                {report.issues.map((issue, i) => (
-                  <div key={i} className="flex items-start justify-between gap-2 rounded-xl border border-border p-2.5">
-                    <span className={dot(issue.level)} />
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="text-caption">{issueText(issue)}</span>
-                      <span className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-                        {moment(issue.at)}
-                        {issue.owner && <Badge variant="secondary" size="sm">{ownerName(issue.owner)}</Badge>}
-                        {issue.count !== undefined && issue.count > 1 && <span>{format(t.review.shots, { count: issue.count })}</span>}
-                      </span>
-                    </div>
-                    {(issue.owner === undefined || issue.owner === "director") && (
-                      <Button size="xs" variant="outline" disabled={busy} onClick={() => void post(`/api/projects/${project.id}/agent`, { message: format(t.review.fixMessage, { issue: issueText(issue) }), locale })}>
-                        <Wrench />
-                        {t.review.fix}
-                      </Button>
-                    )}
-                  </div>
-                ))}
-                {critique && (
-                  <div className="flex flex-col gap-2 border-t border-border pt-3">
-                    <h3 className="text-caption font-medium text-muted-foreground">{t.review.eye}</h3>
-                    <p className="text-body-sm">{critique.summary}</p>
-                    <div className="flex flex-col gap-1 rounded-xl bg-muted/60 px-3 py-2">
-                      <span className="text-caption text-muted-foreground">{t.review.blind}</span>
-                      <span className="text-caption">{critique.blind}</span>
-                      <Badge variant={critique.brief_match ? "success" : "secondary"} size="sm" className="w-fit">
-                        {critique.brief_match ? t.review.match : t.review.mismatch}
-                      </Badge>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {Object.entries(critique.scores).map(([area, value]) => (
-                        <div key={area} className="flex flex-col gap-0.5 rounded-xl bg-muted/60 px-3 py-2">
-                          <span className="text-caption text-muted-foreground">{areas[area] ?? area}</span>
-                          <span className={tone(value)}>{value}</span>
-                        </div>
-                      ))}
-                    </div>
-                    {critique.defects.map((defect, i) => (
-                      <div key={i} className="flex items-start gap-2 rounded-xl border border-border p-2.5">
-                        <span className={dot(defect.level)} />
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <span className="text-caption">{defect.see}</span>
-                          {defect.change && (
-                            <span className="text-caption text-muted-foreground">
-                              {t.review.change}: {defect.change}
-                            </span>
-                          )}
-                          <span className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
-                            {moment(defect.at)}
-                            <Badge variant="secondary" size="sm">{ownerName(defect.owner)}</Badge>
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {judgement && judgement.sent.length + judgement.open.length + judgement.waiting.length > 0 && (
-                  <div className="flex flex-col gap-2 border-t border-border pt-3">
-                    {judgement.sent.map((item, i) => (
-                      <span key={i} className="text-caption">
-                        {t.review.sentTo} <strong>{ownerName(item.owner)}</strong>: {item.defects.length}
-                      </span>
-                    ))}
-                    {judgement.open.length > 0 && (
-                      <span className="text-caption">
-                        {format(t.review.left, { rounds: judgement.rounds })}: {judgement.open.length}
-                      </span>
-                    )}
-                    {judgement.waiting.length > 0 && (
-                      <span className="text-caption text-muted-foreground">
-                        {t.review.waiting}: {[...new Set(judgement.waiting.map((item) => ownerName(item.owner)))].join(", ")} ({judgement.waiting.length})
-                      </span>
-                    )}
-                  </div>
+                <Analyse styles={project.kind === "footage" ? styles : []} busy={busy} running={busy && state.job?.kind === "review"} onRun={(style) => void post("review", { style, locale })} />
+                {report ? (
+                  <CriticReport report={report} critique={finish.critique} judgement={finish.judgement} busy={busy} onSeek={player.seek} onFix={fix} />
+                ) : (
+                  <p className="text-footnote leading-relaxed text-muted-foreground">{t.review.noReport}</p>
                 )}
               </>
             ) : (
-              <p className="text-caption text-muted-foreground">{t.review.noReport}</p>
+              <Comments
+                comments={comments}
+                busy={busy}
+                working={busy && state.job?.kind === "agent"}
+                onAdd={(time, text) => post("comments", { at: time, text })}
+                onRemove={(id) => void post("comments", { remove: id })}
+                onApply={() => void post("comments", { apply: true, locale, intro: t.review.applyIntro })}
+                onSeek={player.seek}
+              />
             )}
-          </section>
-          <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-            <h2 className="flex items-center gap-2 text-body-sm font-semibold">
-              <MessageSquarePlus className="size-4 text-primary" />
-              {t.review.comments}
-            </h2>
-            <div className="flex flex-col gap-2">
-              <Textarea rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t.review.placeholder} />
-              <Button size="sm" className="w-fit" onClick={() => void comment()} disabled={!draft.trim()}>
-                <MessageSquarePlus />
-                {t.review.add} · {clock(time)}
-              </Button>
-            </div>
-            {finish.comments.length === 0 && <p className="text-caption text-muted-foreground">{t.review.noComments}</p>}
-            {finish.comments.map((item) => (
-              <div key={item.id} className="flex items-start gap-2 rounded-xl border border-border p-2.5">
-                <button type="button" className="font-mono text-caption text-primary tabular-nums" onClick={() => seek(item.at)}>
-                  {clock(item.at)}
-                </button>
-                <span className="flex-1 text-caption">{item.text}</span>
-                {item.status === "sent" ? (
-                  <Badge variant="success" size="sm">
-                    {t.review.sent}
-                  </Badge>
-                ) : (
-                  <button type="button" aria-label="remove" onClick={() => void post(`/api/projects/${project.id}/comments`, { remove: item.id })}>
-                    <Trash2 className="size-3.5 text-muted-foreground" />
-                  </button>
-                )}
-              </div>
-            ))}
-            {open.length > 0 && (
-              <Button size="sm" disabled={busy} onClick={() => void post(`/api/projects/${project.id}/comments`, { apply: true, locale, intro: t.review.applyIntro })}>
-                <Send />
-                {t.review.apply} ({open.length})
-              </Button>
-            )}
-            {busy && state.job?.kind === "agent" && (
-              <span className="flex items-center gap-2 text-caption text-muted-foreground">
-                <Spinner className="size-3.5" />
-                {t.montage.working}
-              </span>
-            )}
-          </section>
-        </div>
-      </div>
-      {montage.timeline && (
-        <PlanTimeline timeline={montage.timeline} time={time} selected={selected} onSeek={seek} onSelect={setSelected} markers={finish.comments.map((item) => item.at)} />
-      )}
+          </Panel>
+        }
+      >
+        {montage.built && (
+          <>
+            <Screen src={buildAddress(project.id, montage.built)} poster={state.thumb ? thumbAddress(project.id) : null} className="w-[min(60vw,15rem)] rounded-[1.5rem] shadow-2xl ring-1 ring-white/15 lg:min-h-0 lg:w-auto lg:flex-1" />
+            <Transport timeline={timeline} />
+          </>
+        )}
+      </Stage>
+      <Strip duration={timeline.duration} label={t.player.timeline}>
+        <ClipsRow timeline={timeline} film={montage.film}>
+          <Marks marks={marksOf(t, finish)} duration={timeline.duration} />
+        </ClipsRow>
+        {comments.length > 0 && <CommentsRow comments={comments} duration={timeline.duration} />}
+      </Strip>
     </>
   );
 }

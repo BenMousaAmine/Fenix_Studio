@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Download, Image as ImageIcon, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/client";
 import { format, type Messages } from "@/lib/i18n/messages";
@@ -40,7 +40,7 @@ function Checks({ file }: { file: ExportFile }) {
   );
 }
 
-export function ExportedFile({ file, title }: { file: ExportFile; title: string }) {
+export function ExportedFile({ file, title, poster }: { file: ExportFile; title: string; poster: string | null }) {
   const { t } = useI18n();
   const copy = async (): Promise<void> => {
     await navigator.clipboard.writeText(file.post ?? "").then(
@@ -49,30 +49,32 @@ export function ExportedFile({ file, title }: { file: ExportFile; title: string 
     );
   };
   return (
-    <div className={cn("flex flex-col gap-2 rounded-xl border p-3", file.refused ? "border-destructive" : "border-border")}>
-      <video src={file.url} poster={file.cover ?? undefined} controls playsInline preload="none" className="aspect-[9/16] w-full rounded-lg bg-black object-cover" />
-      <span className="text-caption font-medium">{t.export.targets[file.target as Target] ?? file.target}</span>
-      <span className="font-mono text-caption text-muted-foreground">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
-      {file.refused && <p className="text-caption text-danger-text">{t.export.refused}</p>}
-      <Checks file={file} />
-      {!file.refused && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
-          <a href={file.url} download={`${title}-${file.target}.mp4`} className="flex w-fit items-center gap-1.5 text-caption font-medium text-primary hover:underline">
-            <Download className="size-3.5" />
-            {t.export.download}
-          </a>
-          {file.cover && (
-            <a href={file.cover} download={`${title}-${file.target}.jpg`} className="flex w-fit items-center gap-1.5 text-caption font-medium text-primary hover:underline">
-              <ImageIcon className="size-3.5" />
-              {t.export.cover}
+    <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-3.5 gap-y-3">
+      <video src={file.url} poster={file.cover ?? poster ?? undefined} controls playsInline preload="none" className={cn("aspect-[9/16] w-full rounded-xl bg-fenix-black object-cover ring-1", file.refused ? "ring-destructive" : "ring-white/15")} />
+      <div className="flex min-w-0 flex-col gap-1.5 text-footnote">
+        <span className="text-body-sm font-medium">{t.export.targets[file.target as Target] ?? file.target}</span>
+        <span className="font-mono text-caption text-muted-foreground">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
+        {file.refused && <p className="text-danger-text">{t.export.refused}</p>}
+        {!file.refused && (
+          <div className="flex flex-col items-start gap-1.5 pt-1">
+            <a href={file.url} download={`${title}-${file.target}.mp4`} data-slot="button" data-variant="secondary" className={buttonVariants({ size: "xs", variant: "secondary" })}>
+              <Download />
+              {t.export.download}
             </a>
-          )}
-        </div>
-      )}
+            {file.cover && (
+              <a href={file.cover} download={`${title}-${file.target}.jpg`} data-slot="button" data-variant="ghost" className={buttonVariants({ size: "xs", variant: "ghost" })}>
+                <ImageIcon />
+                {t.export.cover}
+              </a>
+            )}
+          </div>
+        )}
+        <Checks file={file} />
+      </div>
       {file.post && (
-        <div className="flex flex-col items-start gap-1.5 rounded-lg bg-muted/50 p-2.5">
-          <p className="text-caption whitespace-pre-wrap">{file.post}</p>
-          <Button size="xs" variant="outline" onClick={() => void copy()}>
+        <div className="col-span-2 flex flex-col items-start gap-2 rounded-xl bg-foreground/8 p-3">
+          <p className="text-footnote leading-relaxed wrap-anywhere whitespace-pre-wrap">{file.post}</p>
+          <Button size="xs" variant="secondary" onClick={() => void copy()}>
             <Copy />
             {t.export.copy}
           </Button>

@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
-import { Check, Clapperboard, ExternalLink, ImagePlus, Mic, Play, Music, PenLine, SendHorizonal, Sparkles, Square, Volume2, Wand2, X } from "lucide-react";
+import { ArrowUp, Check, Clapperboard, ExternalLink, ImagePlus, Mic, Play, Sparkles, Square, Volume2, Wand2, X } from "lucide-react";
+import { WritingLoader } from "@/components/loaders/writing-loader";
+import { ClipsRow } from "@/components/studio/clips";
+import { Heading, Panel, Stage, Subheading } from "@/components/studio/parts";
+import { at, EmptyStrip, Row, Strip } from "@/components/studio/strip";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Spinner } from "@/components/ui/spinner";
@@ -57,11 +61,11 @@ function Speakers({
     setPlaying(voice.id);
     void next.play().catch(() => setPlaying(null));
   };
-  if (voices?.length === 0) return <p className="text-caption text-muted-foreground">{t.voice.missing}</p>;
+  if (voices?.length === 0) return <p className="text-footnote text-muted-foreground">{t.voice.missing}</p>;
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul className="-mx-2 flex flex-col gap-0.5">
       {(voices ?? []).map((voice) => (
-        <li key={voice.id} className={cn("flex items-center gap-1 rounded-lg pr-2 transition-colors", chosen === voice.id ? "bg-primary/15" : "hover:bg-muted/60")}>
+        <li key={voice.id} className={cn("flex items-center gap-1 rounded-lg pr-2 transition-colors", chosen === voice.id ? "bg-foreground/12" : "hover:bg-foreground/8")}>
           <Button size="icon-sm" variant="ghost" aria-label={`${t.voice.listen}: ${voice.name}`} onClick={() => play(voice)}>
             {playing === voice.id ? <Square /> : <Play />}
           </Button>
@@ -69,16 +73,84 @@ function Speakers({
             type="button"
             disabled={disabled}
             aria-pressed={chosen === voice.id}
-            className="flex flex-1 flex-col py-1 text-left disabled:opacity-60"
+            className="flex flex-1 flex-col rounded-md py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
             onClick={() => onChoose(voice.id)}
           >
-            <span className="text-caption font-medium">{voice.name}</span>
-            <span className="text-caption text-muted-foreground">{voice.note[locale]}</span>
+            <span className="text-body-sm font-medium">{voice.name}</span>
+            <span className="text-footnote text-muted-foreground">{voice.note[locale]}</span>
           </button>
           {chosen === voice.id && <Check className="size-3.5 text-primary" />}
         </li>
       ))}
     </ul>
+  );
+}
+
+function Moment({ item, poster, active, onPick }: { item: ScenarioBeat; poster: string | null; active: boolean; onPick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onPick}
+      className={cn("grid w-full grid-cols-[4.5rem_minmax(0,1fr)] gap-x-5 rounded-2xl px-4 py-4 text-left outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring", active ? "bg-foreground/12" : "hover:bg-foreground/6")}
+    >
+      <span className="flex flex-col gap-2">
+        <span className="pt-1.5 font-mono text-caption whitespace-nowrap text-foreground/70 tabular-nums">{span(item)}</span>
+        <span className="relative aspect-[9/16] w-14 overflow-hidden rounded-lg bg-fenix-black ring-1 ring-white/10">{poster && <img src={poster} alt="" className="absolute inset-0 size-full object-cover" />}</span>
+      </span>
+      <span className="flex min-w-0 flex-col gap-2">
+        {item.words && <span className="text-[clamp(1.4rem,2.1vw,1.95rem)] leading-[1.12] font-semibold tracking-[-0.02em] text-balance">{item.words}</span>}
+        <span className={cn("max-w-[58ch] leading-relaxed", item.words ? "text-body-sm text-foreground/85" : "text-body-lg text-foreground/90")}>{item.see}</span>
+        {item.say && (
+          <span className="flex max-w-[58ch] items-start gap-2 text-body-sm leading-relaxed text-fenix-blue-11">
+            <Mic className="mt-1 size-3.5 shrink-0" />
+            {item.say}
+          </span>
+        )}
+        <span className="flex flex-wrap gap-x-5 gap-y-1 text-footnote text-foreground/70">
+          {item.effect && (
+            <span className="flex items-start gap-1.5">
+              <Sparkles className="mt-0.5 size-3.5 shrink-0" />
+              {item.effect}
+            </span>
+          )}
+          {item.sound && (
+            <span className="flex items-start gap-1.5">
+              <Volume2 className="mt-0.5 size-3.5 shrink-0" />
+              {item.sound}
+            </span>
+          )}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function ScenarioStrip({ state, total, beat, onPick }: { state: ProjectState; total: number; beat: number | null; onPick: (beat: number) => void }) {
+  const { t } = useI18n();
+  const { timeline, film } = state.montage;
+  const { card } = state.scenario;
+  if (!card || card.beats.length === 0) return <EmptyStrip duration={card?.duration || state.project.duration || state.cut?.duration || 15} label={t.player.timeline} row={t.montage.tracks.moments} />;
+  return (
+    <Strip duration={total} label={t.player.timeline} live={false}>
+      <Row name={t.montage.tracks.moments} height={56}>
+        {card.beats.map((item, index) => (
+          <button
+            key={index}
+            type="button"
+            aria-label={format(t.scenario.moment, { n: index + 1, span: span(item) })}
+            aria-pressed={beat === index}
+            title={item.words || item.see}
+            onClick={() => onPick(index)}
+            className={cn("absolute inset-y-0 overflow-hidden rounded-md px-2 py-1.5 text-left text-[12px] leading-[1.3] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", beat === index ? "bg-foreground/25 text-foreground" : "bg-foreground/10 text-foreground/80 hover:bg-foreground/16")}
+            style={{ left: at(item.from, total), width: `calc(${at(item.to - item.from, total)} - 3px)` }}
+          >
+            {item.words || item.see}
+          </button>
+        ))}
+      </Row>
+      {timeline && Math.abs(timeline.duration - total) < 0.5 && <ClipsRow timeline={timeline} film={film} named={false} height={40} />}
+    </Strip>
   );
 }
 
@@ -99,7 +171,7 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
   const [producing, setProducing] = useState(false);
   const [view, setView] = useState<"story" | "voice">("story");
   const picker = useRef<HTMLInputElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
   const post = async (url: string, body: unknown): Promise<boolean> => {
@@ -119,7 +191,7 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
   const questionKey = JSON.stringify(questions);
   useEffect(() => setAnswers({}), [questionKey]);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
+    list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [scenario.events.length, running]);
 
   const fresh = scenario.events.length === 0 && !card && !running && !montage.timeline && montage.events.length === 0;
@@ -206,10 +278,12 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
   const total = card ? Math.max(card.duration, ...card.beats.map((item) => item.to), 0.1) : 0.1;
   const settled = scenario.confirmed && !scenario.changed;
 
-  return (
-    <div className="grid min-h-0 flex-1 grid-cols-[minmax(300px,400px)_minmax(0,1fr)_minmax(240px,300px)] gap-3">
-      <section
-        className={cn("relative flex min-h-0 flex-col rounded-2xl border bg-card", dragging ? "border-primary" : "border-border")}
+  const posterOf = (item: ScenarioBeat): string | null => byId.get(item.scene)?.preview.poster ?? (item.scene === "speaker" && state.thumb ? `${files}/thumb.jpg` : null);
+
+  const chat = (
+    <Panel label={t.scenario.chat} side="left" className="max-h-[36rem] p-0 lg:max-h-none">
+      <div
+        className={cn("flex h-full max-h-[36rem] flex-col rounded-[inherit] lg:max-h-none", dragging && "shadow-[inset_0_0_0_2px_var(--primary)]")}
         onDragOver={(event) => {
           event.preventDefault();
           setDragging(true);
@@ -217,14 +291,13 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-body-sm font-semibold">
-          <PenLine className="size-4 text-primary" />
-          {t.scenario.chat}
-        </h2>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto px-3 py-3">
+        <div className="shrink-0 px-4 pt-4 pb-2">
+          <Heading>{t.scenario.chat}</Heading>
+        </div>
+        <div ref={list} className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto px-3 py-3 [mask-image:linear-gradient(transparent,#000_1rem,#000_calc(100%-1rem),transparent)] [scrollbar-width:none]">
           {scenario.events.length === 0 && !running && !fresh && (
-            <div className="flex flex-col items-start gap-3 rounded-xl bg-muted/50 p-4">
-              <p className="text-body-sm">{t.scenario.hint}</p>
+            <div className="flex flex-col items-start gap-3 px-1 py-2">
+              <p className="text-body-sm leading-relaxed">{t.scenario.hint}</p>
               <Button size="sm" onClick={() => void say(t.scenario.start)}>
                 <Sparkles />
                 {t.scenario.propose}
@@ -233,17 +306,18 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
           )}
           <Messages events={scenario.events} running={running} images={`${files}/refs`} working={t.scenario.thinking} />
           {!running && questions.length > 0 && (
-            <div className="mt-1 flex flex-col gap-3 rounded-xl border border-border p-3">
+            <div className="mt-2 flex flex-col gap-4 px-1">
               {questions.map((question, i) => (
-                <div key={question.ask} className="flex flex-col gap-1.5">
-                  <span className="text-body-sm font-medium">{question.ask}</span>
+                <div key={question.ask} className="flex flex-col gap-2">
+                  <span className="text-body-sm font-semibold">{question.ask}</span>
                   <span className="flex flex-wrap gap-1.5">
                     {question.options.map((option) => (
                       <Button
                         key={option}
                         size="xs"
-                        variant={answers[i] === option ? "primary" : "outline"}
-                        className="h-auto min-h-7 py-1 text-left whitespace-normal"
+                        aria-pressed={answers[i] === option}
+                        variant={answers[i] === option ? "soft" : "secondary"}
+                        className="h-auto min-h-7 shrink py-1 text-left whitespace-normal"
                         onClick={() =>
                           setAnswers((current) => {
                             if (current[i] !== option) return { ...current, [i]: option };
@@ -264,15 +338,14 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
               )}
             </div>
           )}
-          <div ref={end} />
         </div>
-        <div className="flex flex-col gap-2 border-t border-border p-3">
+        <div className="flex shrink-0 flex-col gap-2 p-2.5">
           {(beat !== null || images.length > 0 || uploading > 0) && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 px-1">
               {beat !== null && card?.beats[beat] && (
-                <span className="flex items-center gap-1.5 rounded-full bg-primary/15 py-1 pr-1.5 pl-2.5 text-caption font-medium">
+                <span className="flex items-center gap-1.5 rounded-full bg-foreground/12 py-1 pr-1.5 pl-2.5 text-caption font-medium">
                   {format(t.scenario.moment, { n: beat + 1, span: span(card.beats[beat]) })}
-                  <button type="button" aria-label={t.scenario.remove} onClick={() => setBeat(null)}>
+                  <button type="button" aria-label={t.scenario.remove} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => setBeat(null)}>
                     <X className="size-3.5" />
                   </button>
                 </span>
@@ -283,7 +356,7 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
                   <button
                     type="button"
                     aria-label={t.scenario.remove}
-                    className="absolute -top-1.5 -right-1.5 rounded-full border border-border bg-background p-0.5"
+                    className="absolute -top-1.5 -right-1.5 rounded-full border border-border bg-background p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => setImages((current) => current.filter((item) => item !== name))}
                   >
                     <X className="size-3" />
@@ -293,10 +366,7 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
               {uploading > 0 && <Spinner className="size-4" />}
             </div>
           )}
-          <div className="flex items-end gap-2">
-            <Button size="icon" variant="ghost" onClick={() => picker.current?.click()} aria-label={t.scenario.attach} title={t.scenario.attach}>
-              <ImagePlus />
-            </Button>
+          <div className="relative">
             <input
               ref={picker}
               type="file"
@@ -309,215 +379,166 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
               }}
             />
             <Textarea
-              rows={2}
+              rows={4}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={onKey}
               onPaste={onPaste}
+              aria-label={t.scenario.chat}
               placeholder={t.scenario.placeholder}
-              className="min-h-0 resize-none"
+              className="resize-none bg-background/40 pb-10"
             />
+            <Button size="icon-xs" variant="ghost" onClick={() => picker.current?.click()} aria-label={t.scenario.attach} title={t.scenario.attach} className="absolute bottom-2 left-2 text-muted-foreground">
+              <ImagePlus />
+            </Button>
             <Button
-              size="icon"
+              size="icon-xs"
               onClick={() => void send()}
               disabled={running || uploading > 0 || (!draft.trim() && images.length === 0 && answered === 0)}
               loading={sending}
               aria-label={t.montage.send}
+              className="absolute right-2 bottom-2 rounded-full"
             >
-              <SendHorizonal />
+              <ArrowUp />
             </Button>
           </div>
         </div>
-      </section>
+      </div>
+    </Panel>
+  );
 
-      <section className="flex min-h-0 flex-col gap-5 overflow-y-auto rounded-2xl border border-border bg-card p-6">
-        {card ? (
+  const voicePicker = card && project.kind === "3d" && (
+    <div className="flex flex-col gap-3">
+      <Heading>{t.scenario.voice}</Heading>
+      <SegmentedControl<VoiceMode> aria-label={t.scenario.voice} value={card.voice.mode} onValueChange={(mode) => void changeVoice({ mode })} size="sm" disabled={running || scenario.voice.running} className="w-full">
+        {VOICES.map((mode) => (
+          <SegmentedControlItem key={mode} value={mode}>
+            {t.voice.modes[mode]}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      <p className="text-footnote text-muted-foreground">{t.voice.hints[card.voice.mode]}</p>
+      {card.voice.mode === "generated" && <Speakers chosen={card.voice.speaker} language={project.language} disabled={running || scenario.voice.running} onChoose={(speaker) => void changeVoice({ speaker })} />}
+    </div>
+  );
+
+  const choices = (
+    <Panel label={t.scenario.look} side="right" className="flex flex-col p-0">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 [scrollbar-width:thin]">
+        {card && (
           <>
-            <header className="flex max-w-2xl flex-col gap-1.5">
+            <LookPicker look={card.look} state={scenario.look} items={looks} disabled={running || busy} onChange={changeLook} />
+            {card.look.mood && <p className="text-footnote leading-relaxed text-foreground/80">{card.look.mood}</p>}
+            {voicePicker}
+            {card.music && (
+              <div className="flex flex-col gap-1.5">
+                <Heading>{t.montage.music}</Heading>
+                <p className="text-footnote leading-relaxed text-foreground/80">{card.music}</p>
+              </div>
+            )}
+            {scenario.refs.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <Heading>{t.scenario.refs}</Heading>
+                <div className="flex flex-wrap gap-1.5">
+                  {scenario.refs.map((name) => (
+                    <img key={name} src={`${files}/refs/${name}`} alt="" className="size-14 rounded-lg object-cover" />
+                  ))}
+                </div>
+              </div>
+            )}
+            {card.alternatives.length > 0 && (
+              <div className="flex flex-col gap-3">
+                <Heading>{t.scenario.alternatives}</Heading>
+                {card.alternatives.map((item) => (
+                  <div key={item.title} className="flex flex-col items-start gap-1.5">
+                    <span className="text-body-sm font-medium">{item.title}</span>
+                    <span className="text-footnote leading-relaxed text-foreground/75">{item.idea}</span>
+                    <Button size="xs" variant="secondary" disabled={running} onClick={() => void say(format(t.scenario.takeRoad, { title: item.title }))}>
+                      {t.scenario.take}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {card.sources.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <Subheading>{t.scenario.sources}</Subheading>
+                {card.sources.map((source) => (
+                  <a key={source.url} href={source.url} target="_blank" rel="noreferrer" className="flex items-start gap-1.5 rounded-sm text-footnote text-foreground/75 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                    <ExternalLink className="mt-0.5 size-3 shrink-0" />
+                    {source.title}
+                  </a>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-col gap-2 p-4">
+        <Button
+          onClick={() => void confirm()}
+          disabled={!card || card.beats.length === 0 || running || busy || settled || (scenario.look.deciding && scenario.look.by === null) || !voiceReady || scenario.voice.running}
+          loading={producing}
+          block
+        >
+          {settled ? <Check /> : <Clapperboard />}
+          {settled ? t.scenario.confirmed : montage.timeline ? t.scenario.confirmUpdate : t.scenario.confirm}
+        </Button>
+        {card && !voiceReady && <p className="text-center text-footnote text-muted-foreground">{card.voice.mode === "recorded" ? t.voice.needRecording : t.voice.needSpeaker}</p>}
+        {!montage.timeline && !scenario.confirmed && (
+          <Button variant="ghost" size="sm" onClick={() => void skip()} disabled={running || busy} block>
+            <Wand2 />
+            {t.scenario.skip}
+          </Button>
+        )}
+      </div>
+    </Panel>
+  );
+
+  const recording = voiced && view === "voice";
+
+  return (
+    <>
+      <Stage left={chat} right={choices}>
+        {card ? (
+          <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-2">
+            <header className="flex shrink-0 flex-col gap-2 px-4 pt-3">
               {voiced && (
-                <SegmentedControl<"story" | "voice"> value={view} onValueChange={setView} size="sm" className="mb-2">
+                <SegmentedControl<"story" | "voice"> value={view} onValueChange={setView} size="sm" material="liquid">
                   <SegmentedControlItem value="story">{t.scenario.story}</SegmentedControlItem>
                   <SegmentedControlItem value="voice">{t.scenario.voice}</SegmentedControlItem>
                 </SegmentedControl>
               )}
-              <h2 className="text-title-sm font-semibold text-balance">{card.title}</h2>
-              {view === "story" && <p className="text-body-sm text-muted-foreground">{card.pitch}</p>}
+              <h2 className="text-title-lg text-balance">{card.title}</h2>
             </header>
-            {voiced && view === "voice" ? (
-              <Voice id={project.id} card={card} voice={scenario.voice} locked={running} onChanged={onChanged} />
-            ) : (
-              <>
-                <div className="flex h-2 shrink-0 gap-0.5">
-                  {card.beats.map((item, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-label={format(t.scenario.moment, { n: i + 1, span: span(item) })}
-                      onClick={() => setBeat(i)}
-                      className={cn("rounded-full transition-colors", beat === i ? "bg-primary" : "bg-muted hover:bg-foreground/30")}
-                      style={{ width: `${((item.to - item.from) / total) * 100}%` }}
-                    />
-                  ))}
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[6vh] lg:[mask-image:linear-gradient(transparent,#000_2.5%,#000_92%,transparent)] [scrollbar-width:none]">
+              {recording ? (
+                <div className="flex flex-1 flex-col px-4 pt-4">
+                  <Voice id={project.id} card={card} voice={scenario.voice} locked={running} onChanged={onChanged} />
                 </div>
-                <ol className="flex flex-col gap-1">
-                  {card.beats.map((item, i) => {
-                    const block = byId.get(item.scene);
-                    const poster = block?.preview.poster ?? (item.scene === "speaker" && state.thumb ? `${files}/thumb.jpg` : null);
-                    return (
+              ) : (
+                <>
+                  <p className="max-w-[62ch] px-4 pt-3 pb-3 text-body leading-relaxed text-foreground/85">{card.pitch}</p>
+                  <ol className="flex flex-col gap-1">
+                    {card.beats.map((item, i) => (
                       <li key={i}>
-                        <button
-                          type="button"
-                          aria-pressed={beat === i}
-                          onClick={() => setBeat((current) => (current === i ? null : i))}
-                          className={cn("flex w-full gap-4 rounded-xl p-3 text-left transition-colors", beat === i ? "bg-primary/10" : "hover:bg-muted/50")}
-                        >
-                          <span className="relative h-24 w-[54px] shrink-0 overflow-hidden rounded-lg bg-black">
-                            {poster && <img src={poster} alt="" className="absolute inset-0 size-full object-cover" />}
-                          </span>
-                          <span className="flex min-w-0 flex-col gap-1">
-                            <span className="font-mono text-caption text-muted-foreground tabular-nums">{span(item)}</span>
-                            <span className="text-body-sm">{item.see}</span>
-                            {item.say && (
-                              <span className="flex items-start gap-1.5 text-body-sm text-primary">
-                                <Mic className="mt-0.5 size-3.5 shrink-0" />
-                                {item.say}
-                              </span>
-                            )}
-                            {item.words && <span className="text-body-sm font-semibold">“{item.words}”</span>}
-                            <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-muted-foreground">
-                              {item.effect && (
-                                <span className="flex items-center gap-1.5">
-                                  <Sparkles className="size-3.5 shrink-0" />
-                                  {item.effect}
-                                </span>
-                              )}
-                              {item.sound && (
-                                <span className="flex items-center gap-1.5">
-                                  <Volume2 className="size-3.5 shrink-0" />
-                                  {item.sound}
-                                </span>
-                              )}
-                            </span>
-                          </span>
-                        </button>
+                        <Moment item={item} poster={posterOf(item)} active={beat === i} onPick={() => setBeat((current) => (current === i ? null : i))} />
                       </li>
-                    );
-                  })}
-                </ol>
-              </>
-            )}
-          </>
+                    ))}
+                  </ol>
+                </>
+              )}
+            </div>
+          </div>
         ) : (
-          <div className="m-auto flex max-w-xs flex-col items-center gap-3 text-center">
-            {running ? <Spinner className="size-7" /> : <Clapperboard className="size-8 text-muted-foreground" />}
-            <p className="text-body-sm font-medium">{running || fresh ? t.scenario.thinking : t.scenario.empty}</p>
-            <p className="text-caption text-muted-foreground">{t.scenario.emptyHint}</p>
+          <div className="flex max-w-sm flex-col items-center gap-3 py-10 text-center [--loader-size:14rem]">
+            {running || fresh ? <WritingLoader /> : <Clapperboard className="size-8 text-muted-foreground" />}
+            <p className="text-title-sm">{running || fresh ? t.scenario.thinking : t.scenario.empty}</p>
+            <p className="text-footnote text-foreground/75">{t.scenario.emptyHint}</p>
           </div>
         )}
-      </section>
-
-      <section className="flex min-h-0 flex-col rounded-2xl border border-border bg-card">
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
-          {card && (
-            <>
-              <LookPicker look={card.look} state={scenario.look} items={looks} disabled={running || busy} onChange={changeLook} />
-              {card.look.mood && <p className="text-caption text-muted-foreground">{card.look.mood}</p>}
-              {project.kind === "3d" && (
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-body-sm font-semibold">{t.scenario.voice}</h3>
-                  <SegmentedControl<VoiceMode>
-                    value={card.voice.mode}
-                    onValueChange={(mode) => void changeVoice({ mode })}
-                    size="sm"
-                    disabled={running || scenario.voice.running}
-                    className="w-full"
-                  >
-                    {VOICES.map((mode) => (
-                      <SegmentedControlItem key={mode} value={mode}>
-                        {t.voice.modes[mode]}
-                      </SegmentedControlItem>
-                    ))}
-                  </SegmentedControl>
-                  <p className="text-caption text-muted-foreground">{t.voice.hints[card.voice.mode]}</p>
-                  {card.voice.mode === "generated" && (
-                    <Speakers
-                      chosen={card.voice.speaker}
-                      language={project.language}
-                      disabled={running || scenario.voice.running}
-                      onChoose={(speaker) => void changeVoice({ speaker })}
-                    />
-                  )}
-                </div>
-              )}
-              {card.music && (
-                <div className="flex gap-2 text-caption">
-                  <Music className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                  {card.music}
-                </div>
-              )}
-              {scenario.refs.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-body-sm font-semibold">{t.scenario.refs}</h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {scenario.refs.map((name) => (
-                      <img key={name} src={`${files}/refs/${name}`} alt="" className="size-14 rounded-lg object-cover" />
-                    ))}
-                  </div>
-                </div>
-              )}
-              {card.alternatives.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  <h3 className="text-body-sm font-semibold">{t.scenario.alternatives}</h3>
-                  {card.alternatives.map((item) => (
-                    <div key={item.title} className="flex flex-col items-start gap-1">
-                      <span className="text-caption font-medium">{item.title}</span>
-                      <span className="text-caption text-muted-foreground">{item.idea}</span>
-                      <Button size="xs" variant="outline" disabled={running} onClick={() => void say(format(t.scenario.takeRoad, { title: item.title }))}>
-                        {t.scenario.take}
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {card.sources.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                  <h3 className="text-body-sm font-semibold">{t.scenario.sources}</h3>
-                  {card.sources.map((source) => (
-                    <a
-                      key={source.url}
-                      href={source.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-start gap-1.5 text-caption text-muted-foreground hover:text-foreground"
-                    >
-                      <ExternalLink className="mt-0.5 size-3 shrink-0" />
-                      {source.title}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-        <div className="flex flex-col gap-2 border-t border-border p-4">
-          <Button
-            onClick={() => void confirm()}
-            disabled={!card || card.beats.length === 0 || running || busy || settled || (scenario.look.deciding && scenario.look.by === null) || !voiceReady || scenario.voice.running}
-            loading={producing}
-            className="w-full"
-          >
-            {settled ? <Check /> : <Clapperboard />}
-            {settled ? t.scenario.confirmed : montage.timeline ? t.scenario.confirmUpdate : t.scenario.confirm}
-          </Button>
-          {card && !voiceReady && <p className="text-center text-caption text-muted-foreground">{card.voice.mode === "recorded" ? t.voice.needRecording : t.voice.needSpeaker}</p>}
-          {!montage.timeline && !scenario.confirmed && (
-            <Button variant="ghost" size="sm" onClick={() => void skip()} disabled={running || busy} className="w-full">
-              <Wand2 />
-              {t.scenario.skip}
-            </Button>
-          )}
-        </div>
-      </section>
-    </div>
+      </Stage>
+      <ScenarioStrip state={state} total={total} beat={beat} onPick={setBeat} />
+    </>
   );
 }
