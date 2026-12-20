@@ -25,6 +25,22 @@ export const STANDARDS = {
     eyesTop: 0.3,
     eyesBottom: 0.42,
   },
+  intake: {
+    edge: 0.005,
+    distance: [0.8, 0.5],
+    framing: [0, 0.15],
+    eyes: [0, 0.08],
+    highlights: [0.02, 0.1],
+    shadows: [0.05, 0.15],
+    skinHue: 54,
+    skin: [10, 18],
+    backdrop: [14, 28],
+    sharpness: [150, 60],
+    resolution: [1.5, 1],
+    noise: [-55, -45],
+    echo: [0.18, 0.3],
+    clipping: [0, 20],
+  },
 } as const;
 
 export type Level = "block" | "warn";

@@ -10,7 +10,7 @@ export const Timeline = z.object({
   duration: z.number(),
   footage: z.boolean().default(true),
   beats: z.array(z.number()).default([]),
-  shots: z.array(z.object({ start: z.number(), end: z.number(), layout: z.string() })),
+  shots: z.array(z.object({ start: z.number(), end: z.number(), layout: z.string(), transition: z.string().optional(), punch: z.boolean().optional() })),
   captions: z.array(z.object({ start: z.number(), end: z.number(), text: z.string() })),
 });
 
@@ -103,6 +103,7 @@ export function judge(measure: Measure, findings: readonly Finding[]): Found[] {
 
 
 const STILL = 4.5;
+const OF_THE_TAKE: ReadonlySet<string> = new Set(["face_big", "eyes_off"]);
 
 const clamp = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));
 const round = (value: number): number => Math.round(value * 100) / 100;
@@ -154,22 +155,62 @@ export function standardFindings(measure: Measure): CheckFinding[] {
   return found;
 }
 
+const Identity = z.object({ look: z.object({ preset: z.string(), strays: z.array(z.string()) }).optional() });
+type Identity = z.output<typeof Identity>["look"];
+
+export function identityFindings(measure: Measure, look: Identity): CheckFinding[] {
+  if (!look) return [];
+  const { families, hues } = measure.colour;
+  const { text } = STANDARDS;
+  const error = (code: string, message: string, where = ""): CheckFinding => ({ section: "identity", severity: "error", code, message, times: [], where });
+  return [
+    ...look.strays.map((id) => error("own_colour", `this scene has a "color" of its own, but the look "${look.preset}" gives every scene its colours: leave "color" out, or change the accent of the look`, `scenes.${id}`)),
+    ...(families.length > text.families ? [error("fonts_many", `the video uses ${families.length} type families (${families.join(", ")}), the limit is ${text.families}`)] : []),
+    ...(hues > text.colours ? [error("colours_many", `the words use ${hues} colours besides the neutrals, the limit is ${text.colours}`)] : []),
+  ];
+}
+
+const CALM = 4;
+const TRANSIT = { before: 0.17, after: 0.55 } as const;
+
+export function inTransit(finding: Pick<CheckFinding, "times">, shots: z.output<typeof Timeline>["shots"]): boolean {
+  const moving = shots.filter((shot) => shot.transition);
+  return finding.times.length > 0 && finding.times.every((time) => moving.some((shot) => time >= shot.start - TRANSIT.before && time <= shot.start + TRANSIT.after));
+}
+
+export function transitionFindings(shots: z.output<typeof Timeline>["shots"]): CheckFinding[] {
+  const whole = shots.filter((shot) => !shot.punch);
+  let last = -CALM;
+  return whole.flatMap((shot, k) => {
+    if (!shot.transition) return [];
+    const close = k - last < CALM;
+    last = k;
+    return close ? [{ section: "cutting", severity: "error", code: "transitions_many", message: `this transition ("${shot.transition}") comes less than ${CALM} shots after the last one: keep the stronger of the two and make the other a cut`, times: [shot.start], where: `shot ${k + 1}` }] : [];
+  });
+}
+
 export async function checkBuild(buildDir: string): Promise<CheckReport> {
   const dir = path.resolve(buildDir);
   const report = await check(dir);
-  const extra = standardFindings((await measureBuild(dir)).measure);
-  return { ok: report.ok && extra.every((finding) => finding.severity !== "error"), findings: [...report.findings, ...extra] };
+  const { measure } = await measureBuild(dir);
+  const { shots } = Timeline.parse(JSON.parse(await readFile(path.join(dir, "timeline.json"), "utf8")));
+  const { look } = Identity.parse(JSON.parse(await readFile(path.join(dir, "meta.json"), "utf8")));
+  const seen = [...report.findings, ...standardFindings(measure)].filter((finding) => !inTransit(finding, shots));
+  const findings = [...seen, ...identityFindings(measure, look), ...transitionFindings(shots)];
+  const passed = report.ok || (report.findings.some((finding) => inTransit(finding, shots)) && seen.every((finding) => finding.severity !== "error"));
+  return { ok: passed && findings.every((finding) => finding.severity !== "error"), findings };
 }
 
-export function assess(timeline: z.input<typeof Timeline>, findings: readonly Finding[], voice: number | null, style: StyleTarget | null, measure: Measure | null = null) {
+export function assess(timeline: z.input<typeof Timeline>, findings: readonly Finding[], voice: number | null, style: StyleTarget | null, measure: Measure | null = null, tooClose = false) {
   const shots = timeline.shots;
   const footage = timeline.footage ?? true;
   const beats = timeline.beats ?? [];
   const firstBeat = beats[0] ?? timeline.duration;
   const stillness = Math.max(...[...beats, timeline.duration].map((beat, i) => beat - (beats[i - 1] ?? 0)));
   const lengths = shots.map((shot) => shot.end - shot.start);
+  const whole = shots.filter((shot) => !shot.punch).length;
   const firstCut = shots[1]?.start ?? timeline.duration;
-  const average = lengths.reduce((sum, value) => sum + value, 0) / Math.max(1, lengths.length);
+  const average = lengths.reduce((sum, value) => sum + value, 0) / Math.max(1, whole);
   const longest = Math.max(...lengths, 0);
   const speakerSeconds = shots.filter((shot) => shot.layout !== "full").reduce((sum, shot) => sum + shot.end - shot.start, 0);
   const speaker = speakerSeconds / Math.max(0.1, timeline.duration);
@@ -198,7 +239,7 @@ export function assess(timeline: z.input<typeof Timeline>, findings: readonly Fi
     if (Math.abs(speaker - style.face) > 0.15) issues.push({ area: "style", code: "style_speaker", value: round(speaker * 100), target: `${Math.round(style.face * 100)}%` });
   }
   if (measure) issues.push(...judge(measure, findings));
-  const owned = issues.map((issue): Issue => ({ ...issue, owner: issue.owner ?? OWNED[issue.area], level: issue.level ?? "block" }));
+  const owned = issues.map((issue): Issue => ({ ...issue, owner: issue.owner ?? OWNED[issue.area], level: tooClose && OF_THE_TAKE.has(issue.code) ? "warn" : (issue.level ?? "block") }));
   const marks = (area: Area): number => clamp(100 - owned.filter((issue) => issue.area === area).reduce((sum, issue) => sum + (issue.level === "block" ? 20 : 8), 0));
   const scores = {
     hook: clamp(100 - Math.max(0, (footage ? firstCut : firstBeat) - 1) * 60),
@@ -229,6 +270,14 @@ export function assess(timeline: z.input<typeof Timeline>, findings: readonly Fi
   };
 }
 
+const Take = z.object({ advice: z.array(z.object({ id: z.string(), verdict: z.string() })) });
+
+async function filmedTooClose(dir: string): Promise<boolean> {
+  return readFile(path.join(dir, "..", "input", "intake.json"), "utf8")
+    .then((text) => Take.parse(JSON.parse(text)).advice.some((item) => item.verdict === "redo" && ["distance", "framing"].includes(item.id)))
+    .catch(() => false);
+}
+
 export async function review(buildDir: string, outFile: string, stylePath?: string): Promise<{ score: number; issues: number }> {
   const dir = path.resolve(buildDir);
   const timeline = Timeline.parse(JSON.parse(await readFile(path.join(dir, "timeline.json"), "utf8")));
@@ -237,7 +286,7 @@ export async function review(buildDir: string, outFile: string, stylePath?: stri
   const metrics = stylePath ? StyleMetrics.parse(JSON.parse(await readFile(path.resolve(stylePath), "utf8"))) : null;
   const style = metrics ? { average: metrics.shot.average, firstCut: metrics.shot.first_cut, face: metrics.face.present } : null;
   const measured = await measureBuild(dir, path.join(path.dirname(path.resolve(outFile)), "measure.json"));
-  const result = assess(timeline, report.findings, voice?.integrated ?? null, style, measured.measure);
+  const result = assess(timeline, report.findings, voice?.integrated ?? null, style, measured.measure, await filmedTooClose(dir));
   await writeFile(outFile, `${JSON.stringify(result, null, 1)}\n`);
   return { score: result.score, issues: result.issues.length };
 }

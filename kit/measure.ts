@@ -117,7 +117,7 @@ export function sampleTimes(timeline: Timeline, most = MOST_FRAMES): { shot: num
   return timeline.shots.slice(0, most).flatMap((shot) => spots.map((spot) => ({ shot: shot.index, time: round(Math.min(last, shot.start + (shot.end - shot.start) * spot), 2) })));
 }
 
-const hasFootage = (layout: string): boolean => layout !== "full";
+const hasFootage = (layout: string): boolean => layout !== "full" && layout !== "inset";
 
 export function motionOf(timeline: Timeline, closeups: readonly CloseUp[] = []): Measure["motion"] {
   const shots = timeline.shots.filter((shot) => shot.kind !== null && SUBJECT_3D.has(shot.kind) && !hasFootage(shot.layout));

@@ -10,6 +10,7 @@ SHRINK = 4
 CONTENT = 26
 ROW_FILLED = 0.012
 INK = 60
+BLURRED = 0.15
 CAP = 0.715
 SOFT = 1.5
 XHEIGHT = 0.52
@@ -78,7 +79,11 @@ def text_size(image, box, text):
     edge = np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])
     ground = np.median(edge, axis=0)
     side = min(crop.shape[1] // 6, round(crop.shape[0] * 0.4))
-    ink = np.abs(lab[:, side : crop.shape[1] - side] - ground).max(axis=2) > INK
+    away = np.abs(lab[:, side : crop.shape[1] - side] - ground).max(axis=2)
+    calm = cv2.GaussianBlur(away.astype(np.float32), (0, 0), 1.2)
+    if max(np.abs(np.diff(calm, axis=axis)).max() for axis in (0, 1)) < BLURRED * calm.max():
+        return None
+    ink = away > INK
     rows = ink.sum(axis=1) >= 2
     spans = []
     start = None
