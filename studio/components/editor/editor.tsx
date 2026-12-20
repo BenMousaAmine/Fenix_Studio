@@ -62,7 +62,7 @@ export function Editor({ initial, blocks, styles }: { initial: ProjectState; blo
 
   useEffect(() => reset(JSON.parse(savedKey) as Span[]), [savedKey, reset]);
 
-  const waiting = running || state.scenario.running || state.scenario.voice.running || (cut !== null && preview === null);
+  const waiting = running || state.scenario.running || state.scenario.look.deciding || state.scenario.voice.running || (cut !== null && preview === null);
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => void refresh(), 1500);
@@ -300,7 +300,8 @@ export function Editor({ initial, blocks, styles }: { initial: ProjectState; blo
               onNext={() => jumpPiece(1)}
               onStopped={() => setPlaying(false)}
             />
-            <CutPanel cut={cut} keeps={keeps} dirty={dirty} applying={running || sending} onSeek={seek} onApply={() => void apply()} />
+            <CutPanel id={project.id} cut={cut} chosen={selection && selection.from === selection.to ? selection.from : null} onChanged={refresh}
+              takes={state.takes} keeps={keeps} dirty={dirty} applying={running || sending} onSeek={seek} onApply={() => void apply()} />
           </div>
           <Timeline id={project.id} duration={cut.duration} keeps={keeps} preview={preview} time={time} playing={playing} onSeek={seek} />
         </>

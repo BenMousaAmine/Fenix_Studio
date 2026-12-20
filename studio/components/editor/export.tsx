@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Box, Download, Film, Layers } from "lucide-react";
+import { Box, Film, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { useI18n } from "@/lib/i18n/client";
-import { format, type Messages } from "@/lib/i18n/messages";
+import { format } from "@/lib/i18n/messages";
 import { FINISHES, type FinishChoice, type JobProgress, type ProjectState } from "@/lib/types";
-
-type Target = keyof Messages["export"]["targets"];
+import { ExportedFile } from "./export-file";
 
 function ExportProgress({ progress }: { progress: JobProgress | undefined }) {
   const { t } = useI18n();
@@ -22,7 +21,7 @@ function ExportProgress({ progress }: { progress: JobProgress | undefined }) {
       <span className="flex items-center gap-2 text-caption text-muted-foreground">
         <Spinner className="size-3.5" />
         {progress && progress.targets > 1 && <span>{format(t.export.fileOf, { n: progress.index + 1, total: progress.targets })}</span>}
-        <span>{drawing ? format(t.export.drawing, { engine: t.export.finishes[progress.quality], done: progress.done, total: progress.total }) : t.export.running}</span>
+        <span>{drawing ? format(t.export.drawing, { engine: t.export.finishes[progress.quality], done: progress.done, total: progress.total }) : progress?.phase === "check" ? t.export.checking : t.export.running}</span>
         {left !== null && <span>{format(t.export.left, { minutes: Math.max(1, Math.ceil(left / 60000)) })}</span>}
       </span>
       {drawing && (
@@ -42,6 +41,10 @@ export function Export({ state, onChanged }: { state: ProjectState; onChanged: (
   const failed = state.job?.kind === "export" && state.job.status === "failed";
   const has3d = state.montage.timeline?.shots.some((shot) => shot.kind === "assembly-3d") ?? false;
   const [quality, setQuality] = useState<FinishChoice>("auto");
+
+  const times = state.montage.timeline?.finish;
+  const engine = quality === "auto" ? (times?.best ?? "raster") : quality;
+  const minutes = times && engine !== "raster" ? Math.max(1, Math.round(times[engine] / 60)) : null;
 
   const start = async (each: boolean): Promise<void> => {
     const response = await fetch(`/api/projects/${project.id}/export`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ each, finish: has3d ? quality : "auto" }) });
@@ -69,7 +72,9 @@ export function Export({ state, onChanged }: { state: ProjectState; onChanged: (
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <p className="w-full text-caption text-muted-foreground">{t.export.finishHints[quality]}</p>
+          <p className="w-full text-caption text-muted-foreground">
+            {t.export.finishHints[quality]} {minutes !== null && format(t.export.expected, { engine: t.export.finishes[engine], minutes })}
+          </p>
         </section>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -91,15 +96,7 @@ export function Export({ state, onChanged }: { state: ProjectState; onChanged: (
         {finish.exports.length === 0 && !exporting && <p className="text-caption text-muted-foreground">{t.export.empty}</p>}
         <div className="grid gap-3 sm:grid-cols-3">
           {finish.exports.map((file) => (
-            <div key={file.target} className="flex flex-col gap-2 rounded-xl border border-border p-3">
-              <video src={file.url} muted playsInline preload="metadata" className="aspect-[9/16] w-full rounded-lg bg-black object-cover" />
-              <span className="text-caption font-medium">{t.export.targets[file.target as Target] ?? file.target}</span>
-              <span className="font-mono text-caption text-muted-foreground">{(file.size / 1024 / 1024).toFixed(1)} MB</span>
-              <a href={file.url} download={`${project.title}-${file.target}.mp4`} className="flex w-fit items-center gap-1.5 text-caption font-medium text-primary hover:underline">
-                <Download className="size-3.5" />
-                {t.export.download}
-              </a>
-            </div>
+            <ExportedFile key={file.target} file={file} title={project.title} />
           ))}
         </div>
       </section>

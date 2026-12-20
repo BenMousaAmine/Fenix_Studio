@@ -11,7 +11,7 @@ const Progress = z.object({
   target: z.string(),
   index: z.number(),
   targets: z.number(),
-  phase: z.enum(["3d", "video", "voice", "copy", "upload", "restore"]),
+  phase: z.enum(["3d", "video", "check", "voice", "copy", "upload", "restore"]),
   quality: z.enum(["raster", "eevee", "cycles"]),
   done: z.number(),
   total: z.number(),

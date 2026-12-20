@@ -2,12 +2,14 @@ import { z } from "zod";
 import { askDirector, askWriter } from "@/lib/agent";
 import { LOCALES } from "@/lib/i18n/messages";
 import { readProject } from "@/lib/projects";
-import { changeLook, changeVoice, confirmScenario, knownRefs, LookPatch, scenarioState, unconfirmScenario, VoicePatch } from "@/lib/scenario";
+import { chooseLook, forgetLook, LookPatch } from "@/lib/crew/looks.ts";
+import { projectDir } from "@/lib/paths";
+import { changeVoice, confirmScenario, knownRefs, scenarioState, unconfirmScenario, VoicePatch } from "@/lib/scenario";
 import { startNarration } from "@/lib/voice";
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("say"), message: z.string().trim().min(1).max(4000), images: z.array(z.string()).max(8).default([]), locale: z.enum(LOCALES) }),
-  z.object({ action: z.literal("look"), look: LookPatch }),
+  z.object({ action: z.literal("look"), look: LookPatch.nullable() }),
   z.object({ action: z.literal("voice"), voice: VoicePatch }),
   z.object({ action: z.literal("confirm"), message: z.string().trim().min(1).max(1000), locale: z.enum(LOCALES) }),
 ]);
@@ -23,9 +25,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (data.action === "say") {
       await askWriter(project, data.message, await knownRefs(id, data.images), data.locale);
     } else {
-      const { running, confirmed, card, voice } = await scenarioState(id);
+      const { running, confirmed, card, voice, look } = await scenarioState(id);
       if (running || voice.running) throw new Error("wait for the scenario to be updated");
-      if (data.action === "look") await changeLook(id, data.look);
+      if (data.action === "look") await (data.look ? chooseLook(projectDir(id), data.look) : forgetLook(projectDir(id)));
+      else if (data.action === "confirm" && look.deciding && look.by === null) throw new Error("wait for the look to be chosen");
       else if (data.action === "voice") await changeVoice(id, data.voice);
       else if (project.kind === "3d" && card && card.voice.mode !== "none") {
         if (card.voice.mode === "recorded" && !voice.ready) throw new Error("some lines are not recorded yet");

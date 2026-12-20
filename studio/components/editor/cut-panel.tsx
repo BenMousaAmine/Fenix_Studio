@@ -6,23 +6,33 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { gaps, keptSeconds, type Span } from "@/lib/cut";
 import { useI18n } from "@/lib/i18n/client";
-import type { CutState } from "@/lib/types";
+import type { CutState, TakeAdvice } from "@/lib/types";
+import { Takes } from "./takes";
+import { Words } from "./words";
 import { clock, reasonOf, spokenIn } from "./time";
 
 const REASON_BADGE = { restart: "warning", noise: "danger", pause: "secondary", cut: "info" } as const;
 
 export function CutPanel({
+  id,
+  chosen,
+  onChanged,
   cut,
   keeps,
   dirty,
   applying,
+  takes,
   onSeek,
   onApply,
 }: {
+  id: string;
+  chosen: number | null;
+  onChanged: () => Promise<void>;
   cut: CutState;
   keeps: readonly Span[];
   dirty: boolean;
   applying: boolean;
+  takes: readonly TakeAdvice[];
   onSeek: (time: number) => void;
   onApply: () => void;
 }) {
@@ -53,6 +63,10 @@ export function CutPanel({
         ))}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-3">
+        <div className="-mx-4">
+          <Words id={id} cut={cut} keeps={keeps} chosen={chosen} disabled={applying} onSeek={onSeek} onChanged={onChanged} />
+          <Takes advice={takes} />
+        </div>
         <h3 className="text-caption font-medium text-muted-foreground">{t.editor.removed}</h3>
         {spoken.length === 0 && pauses.length === 0 && <p className="text-caption text-muted-foreground">{t.editor.nothingRemoved}</p>}
         {spoken.map(({ gap, reason, text }) => (

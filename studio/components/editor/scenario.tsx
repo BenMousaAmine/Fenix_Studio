@@ -1,59 +1,27 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from "react";
-import { Check, Clapperboard, ExternalLink, ImagePlus, Mic, Moon, Play, Music, PenLine, RotateCcw, SendHorizonal, Sparkles, Square, Sun, Volume2, Wand2, X } from "lucide-react";
+import { Check, Clapperboard, ExternalLink, ImagePlus, Mic, Play, Music, PenLine, SendHorizonal, Sparkles, Square, Volume2, Wand2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import type { CatalogItem } from "@/lib/catalog-types";
+import type { LookPick } from "@/lib/crew/looks.ts";
 import { useI18n } from "@/lib/i18n/client";
 import { format } from "@/lib/i18n/messages";
-import type { ProjectState, ScenarioBeat, ScenarioLook, ScenarioVoice, VoiceMode, VoiceSample } from "@/lib/types";
+import type { ProjectState, ScenarioBeat, ScenarioVoice, VoiceMode, VoiceSample } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LookPicker } from "./look";
 import { Messages } from "./messages";
 import { Voice } from "./voice";
 
 const VOICES: readonly VoiceMode[] = ["none", "recorded", "generated"];
-const HOUSE = { dark: "#0B1120", light: "#F4F5F7", accent: "#2EE6D6" } as const;
 
 function span(beat: ScenarioBeat): string {
   const short = (value: number): string => String(Math.round(value * 10) / 10);
   return `${short(beat.from)}–${short(beat.to)} s`;
-}
-
-function Swatch({ label, value, house, disabled, onChange }: { label: string; value: string | null; house: string; disabled: boolean; onChange: (next: string | null) => void }) {
-  const { t } = useI18n();
-  const [shown, setShown] = useState(value ?? house);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => setShown(value ?? house), [value, house]);
-  return (
-    <div className="flex items-center gap-2.5">
-      <input
-        type="color"
-        value={shown}
-        disabled={disabled}
-        aria-label={label}
-        className="size-8 cursor-pointer rounded-lg border border-border bg-transparent p-0.5 disabled:cursor-not-allowed"
-        onChange={(event) => {
-          const next = event.target.value;
-          setShown(next);
-          if (timer.current) clearTimeout(timer.current);
-          timer.current = setTimeout(() => onChange(next), 500);
-        }}
-      />
-      <span className="flex flex-col">
-        <span className="text-caption">{label}</span>
-        <span className="font-mono text-caption text-muted-foreground">{value ?? t.scenario.house}</span>
-      </span>
-      {value && (
-        <Button size="icon-sm" variant="ghost" className="ml-auto" disabled={disabled} aria-label={t.scenario.reset} onClick={() => onChange(null)}>
-          <RotateCcw />
-        </Button>
-      )}
-    </div>
-  );
 }
 
 function Speakers({
@@ -193,7 +161,8 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
     }
   };
 
-  const changeLook = (look: Partial<Omit<ScenarioLook, "mood">>): void => void post(`/api/projects/${project.id}/scenario`, { action: "look", look });
+  const looks = blocks.filter((item) => item.type === "look");
+  const changeLook = (look: Partial<LookPick> | null): void => void post(`/api/projects/${project.id}/scenario`, { action: "look", look });
 
   const voiced = project.kind === "3d" && card !== null && card.voice.mode !== "none";
   const changeVoice = async (patch: Partial<Omit<ScenarioVoice, "style">>): Promise<void> => {
@@ -451,28 +420,8 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
         <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
           {card && (
             <>
-              <div className="flex flex-col gap-3">
-                <h3 className="text-body-sm font-semibold">{t.scenario.look}</h3>
-                <SegmentedControl<"dark" | "light"> value={card.look.mode} onValueChange={(mode) => changeLook({ mode, background: null })} size="sm" disabled={running}>
-                  <SegmentedControlItem value="dark">
-                    <Moon className="size-3.5" />
-                    {t.scenario.dark}
-                  </SegmentedControlItem>
-                  <SegmentedControlItem value="light">
-                    <Sun className="size-3.5" />
-                    {t.scenario.light}
-                  </SegmentedControlItem>
-                </SegmentedControl>
-                <Swatch
-                  label={t.scenario.background}
-                  value={card.look.background}
-                  house={HOUSE[card.look.mode]}
-                  disabled={running}
-                  onChange={(background) => changeLook({ background })}
-                />
-                <Swatch label={t.scenario.accent} value={card.look.accent} house={HOUSE.accent} disabled={running} onChange={(accent) => changeLook({ accent })} />
-                {card.look.mood && <p className="text-caption text-muted-foreground">{card.look.mood}</p>}
-              </div>
+              <LookPicker look={card.look} state={scenario.look} items={looks} disabled={running || busy} onChange={changeLook} />
+              {card.look.mood && <p className="text-caption text-muted-foreground">{card.look.mood}</p>}
               {project.kind === "3d" && (
                 <div className="flex flex-col gap-3">
                   <h3 className="text-body-sm font-semibold">{t.scenario.voice}</h3>
@@ -553,7 +502,7 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
         <div className="flex flex-col gap-2 border-t border-border p-4">
           <Button
             onClick={() => void confirm()}
-            disabled={!card || card.beats.length === 0 || running || busy || settled || !voiceReady || scenario.voice.running}
+            disabled={!card || card.beats.length === 0 || running || busy || settled || (scenario.look.deciding && scenario.look.by === null) || !voiceReady || scenario.voice.running}
             loading={producing}
             className="w-full"
           >

@@ -1,13 +1,14 @@
 import "server-only";
 import { execFile } from "node:child_process";
-import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { roleEvents, roleWorking } from "./agent";
+import { LOOK_NAMES, readLook } from "./crew/looks.ts";
 import { voiceState } from "./voice";
 import { projectDir } from "./paths";
-import type { ScenarioCard, ScenarioLook, ScenarioState, ScenarioVoice } from "./types";
+import type { ScenarioCard, ScenarioState, ScenarioVoice } from "./types";
 
 const run = promisify(execFile);
 const IMAGE = /\.(jpe?g|png|webp)$/i;
@@ -17,13 +18,12 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 const Look = z.object({
-  mode: z.enum(["dark", "light"]).catch("dark"),
+  preset: z.enum(LOOK_NAMES).nullable().catch(null),
+  mode: z.enum(["dark", "light"]).nullable().catch(null),
   background: Hex.nullable().catch(null),
   accent: Hex.nullable().catch(null),
   mood: z.string().catch(""),
 });
-
-export const LookPatch = z.object({ mode: z.enum(["dark", "light"]), background: Hex.nullable(), accent: Hex.nullable() }).partial();
 
 const Voice = z.object({ mode: z.enum(["none", "recorded", "generated"]).catch("none"), speaker: z.string().nullable().catch(null), style: z.string().catch("") });
 
@@ -34,8 +34,9 @@ const Card = z.object({
   pitch: z.string().catch(""),
   audience: z.string().catch(""),
   duration: z.number().catch(0),
-  look: Look.catch({ mode: "dark", background: null, accent: null, mood: "" }),
+  look: Look.catch({ preset: null, mode: null, background: null, accent: null, mood: "" }),
   music: z.string().catch(""),
+  post: z.object({ title: z.string().catch(""), description: z.string().catch("") }).catch({ title: "", description: "" }),
   voice: Voice.catch({ mode: "none", speaker: null, style: "" }),
   beats: z
     .array(
@@ -72,7 +73,9 @@ async function listRefs(id: string): Promise<string[]> {
 }
 
 export async function scenarioState(id: string): Promise<ScenarioState> {
-  const current = await card(file(id, "scenario.json"));
+  const written = await card(file(id, "scenario.json"));
+  const { current: pick, by, proposed, why } = await readLook(projectDir(id));
+  const current = written && { ...written, look: { ...written.look, ...pick } };
   const confirmed = await card(file(id, "scenario", "confirmed.json"));
   return {
     card: current,
@@ -82,6 +85,7 @@ export async function scenarioState(id: string): Promise<ScenarioState> {
     events: await roleEvents(id, "writer"),
     refs: await listRefs(id),
     voice: await voiceState(id, current),
+    look: { by, proposed, why, deciding: await roleWorking(id, "art-director") },
   };
 }
 
@@ -89,7 +93,9 @@ export async function confirmScenario(id: string): Promise<void> {
   const current = await card(file(id, "scenario.json"));
   if (!current || current.beats.length === 0) throw new Error("there is no scenario to confirm yet");
   await mkdir(scenarioDir(id), { recursive: true });
-  await copyFile(file(id, "scenario.json"), file(id, "scenario", "confirmed.json"));
+  const { current: pick } = await readLook(projectDir(id));
+  const raw = z.record(z.string(), z.unknown()).parse(JSON.parse(await readFile(file(id, "scenario.json"), "utf8")));
+  await writeFile(file(id, "scenario", "confirmed.json"), `${JSON.stringify({ ...raw, look: { ...current.look, ...pick } }, null, 1)}\n`);
 }
 
 export async function unconfirmScenario(id: string): Promise<void> {
@@ -100,10 +106,6 @@ async function change(id: string, next: (current: ScenarioCard) => ScenarioCard)
   const current = await card(file(id, "scenario.json"));
   if (!current) throw new Error("there is no scenario yet");
   await writeFile(file(id, "scenario.json"), `${JSON.stringify(next(current), null, 1)}\n`);
-}
-
-export function changeLook(id: string, patch: Partial<Omit<ScenarioLook, "mood">>): Promise<void> {
-  return change(id, (current) => ({ ...current, look: { ...current.look, ...patch } }));
 }
 
 export function changeVoice(id: string, patch: Partial<Omit<ScenarioVoice, "style">>): Promise<void> {

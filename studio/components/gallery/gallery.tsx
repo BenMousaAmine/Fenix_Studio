@@ -78,7 +78,7 @@ export function Gallery({ items, projects }: { items: readonly CatalogItem[]; pr
     const response = await fetch(`/api/projects/${project}/agent`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message: format(t.explore.useMessage, { name: text(item.title, locale), id: item.id }), locale }),
+      body: JSON.stringify({ message: item.type === "look" ? format(t.explore.lookMessage, { name: text(item.title, locale), id: item.name }) : format(t.explore.useMessage, { name: text(item.title, locale), id: item.id }), locale }),
     });
     setSending(null);
     if (!response.ok) {

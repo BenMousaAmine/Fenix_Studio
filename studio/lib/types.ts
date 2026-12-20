@@ -1,3 +1,4 @@
+import type { LookName } from "./crew/looks.ts";
 import type { Span } from "./cut";
 
 export const SPOKEN = ["it", "en", "fr"] as const;
@@ -30,7 +31,7 @@ export interface JobProgress {
   readonly target: string;
   readonly index: number;
   readonly targets: number;
-  readonly phase: "3d" | "video" | "voice" | "copy" | "upload" | "restore";
+  readonly phase: "3d" | "video" | "check" | "voice" | "copy" | "upload" | "restore";
   readonly quality: "raster" | "eevee" | "cycles";
   readonly done: number;
   readonly total: number;
@@ -70,11 +71,27 @@ export interface ChunkInfo {
   readonly cut?: number | undefined;
 }
 
+export interface WordCorrection {
+  readonly at: number;
+  readonly heard: string;
+  readonly written: string;
+  readonly by: "script" | "person";
+  readonly refused: boolean;
+}
+
+export interface ScriptState {
+  readonly text: string;
+  readonly fixes: readonly { readonly at: number; readonly word: string }[];
+  readonly refused: readonly number[];
+  readonly corrections: readonly WordCorrection[];
+}
+
 export interface CutState {
   readonly duration: number;
   readonly keeps: readonly Span[];
   readonly words: readonly WordInfo[];
   readonly chunks: readonly ChunkInfo[];
+  readonly script: ScriptState;
 }
 
 export interface PreviewInfo {
@@ -93,7 +110,8 @@ export type AgentEvent =
   | { readonly kind: "result"; readonly ok: boolean; readonly text: string; readonly context: number; readonly output: number; readonly at: number }
   | { readonly kind: "error"; readonly text: string; readonly at: number };
 
-export type ShotLayout = "split" | "full" | "speaker" | "behind";
+export const SHOT_LAYOUTS = ["split", "card", "full", "inset", "speaker", "lower", "behind"] as const;
+export type ShotLayout = (typeof SHOT_LAYOUTS)[number];
 
 export interface TimelineShot {
   readonly index: number;
@@ -109,6 +127,7 @@ export interface Timeline {
   readonly shots: readonly TimelineShot[];
   readonly captions: readonly { readonly start: number; readonly end: number; readonly text: string; readonly tone: string }[];
   readonly sfx: readonly { readonly sound: string; readonly at: number }[];
+  readonly finish?: { readonly eevee: number; readonly cycles: number; readonly best: "raster" | "eevee" | "cycles" } | undefined;
 }
 
 export interface Decision {
@@ -164,7 +183,8 @@ export interface MontageState {
 }
 
 export interface ScenarioLook {
-  readonly mode: "dark" | "light";
+  readonly preset: LookName | null;
+  readonly mode: "dark" | "light" | null;
   readonly background: string | null;
   readonly accent: string | null;
   readonly mood: string;
@@ -196,6 +216,7 @@ export interface ScenarioCard {
   readonly duration: number;
   readonly look: ScenarioLook;
   readonly music: string;
+  readonly post: { readonly title: string; readonly description: string };
   readonly voice: ScenarioVoice;
   readonly beats: readonly ScenarioBeat[];
   readonly questions: readonly { readonly ask: string; readonly options: readonly string[] }[];
@@ -232,6 +253,12 @@ export interface ScenarioState {
   readonly events: readonly AgentEvent[];
   readonly refs: readonly string[];
   readonly voice: VoiceState;
+  readonly look: {
+    readonly by: "person" | "art-director" | "scenario" | null;
+    readonly proposed: LookName | null;
+    readonly why: string;
+    readonly deciding: boolean;
+  };
 }
 
 export interface ReviewComment {
@@ -289,6 +316,20 @@ export interface ExportFile {
   readonly target: string;
   readonly url: string;
   readonly size: number;
+  readonly refused: boolean;
+  readonly cover: string | null;
+  readonly post: string | null;
+  readonly checks: readonly FileCheck[];
+}
+
+export const FILE_CHECKS = ["format", "duration", "bitrate", "colour", "loudness", "peak", "black", "frozen", "bands", "sound_sync", "picture_sync", "words", "safe"] as const;
+
+export interface FileCheck {
+  readonly id: (typeof FILE_CHECKS)[number];
+  readonly ok: boolean;
+  readonly value: string;
+  readonly target: string;
+  readonly at: readonly number[];
 }
 
 export interface FinishState {
@@ -299,12 +340,21 @@ export interface FinishState {
   readonly exports: readonly ExportFile[];
 }
 
+export const TAKE_TOPICS = ["distance", "framing", "eyes", "highlights", "shadows", "skin", "backdrop", "sharpness", "resolution", "noise", "echo", "clipping"] as const;
+
+export interface TakeAdvice {
+  readonly id: (typeof TAKE_TOPICS)[number];
+  readonly verdict: "good" | "fair" | "redo";
+  readonly value: number;
+}
+
 export interface ProjectState {
   readonly project: ProjectInfo;
   readonly status: ProjectStatus;
   readonly job: JobInfo | null;
   readonly prepare: readonly { readonly step: PrepareStep; readonly done: boolean }[];
   readonly cut: CutState | null;
+  readonly takes: readonly TakeAdvice[];
   readonly preview: PreviewInfo | null;
   readonly scenario: ScenarioState;
   readonly montage: MontageState;

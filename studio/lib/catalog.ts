@@ -12,7 +12,7 @@ const Text = z.object({ en: z.string(), it: z.string().optional(), fr: z.string(
 const Item = z.object({
   id: z.string(),
   source: z.enum(["fenix", "hyperframes"]),
-  type: z.enum(["scene", "block", "component"]),
+  type: z.enum(["look", "scene", "block", "component"]),
   name: z.string(),
   title: Text,
   description: Text,
@@ -21,6 +21,9 @@ const Item = z.object({
   orientation: z.enum(["vertical", "horizontal", "square", "any"]),
   duration: z.number().nullable(),
   preview: z.object({ video: z.string().optional(), poster: z.string().optional() }),
+  look: z
+    .object({ home: z.enum(["dark", "light"]), ground: z.object({ dark: z.string(), light: z.string() }), accent: z.object({ dark: z.string(), light: z.string() }), sheet: z.string() })
+    .optional(),
 });
 
 function resolveUrl(url: string | undefined): string | undefined {
@@ -33,5 +36,9 @@ export async function readCatalog(): Promise<CatalogItem[]> {
   return z
     .array(Item)
     .parse(JSON.parse(raw))
-    .map((item) => ({ ...item, preview: { video: resolveUrl(item.preview.video), poster: resolveUrl(item.preview.poster) } }));
+    .map((item) => ({
+      ...item,
+      preview: { video: resolveUrl(item.preview.video), poster: resolveUrl(item.preview.poster) },
+      ...(item.look ? { look: { ...item.look, sheet: resolveUrl(item.look.sheet) ?? "" } } : {}),
+    }));
 }

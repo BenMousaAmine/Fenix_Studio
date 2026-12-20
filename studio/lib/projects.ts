@@ -12,7 +12,7 @@ import { archiveInfo } from "./archive";
 import { finishState } from "./finish";
 import { scenarioState } from "./scenario";
 import { ensurePreview, readPreview } from "./preview";
-import { SPOKEN, type Spoken, type CutState, type MontageState, type PrepareStep, type ProjectInfo, type ProjectState, type ProjectStatus } from "./types";
+import { SPOKEN, type Spoken, type CutState, type MontageState, type PrepareStep, type ProjectInfo, type ProjectState, type ProjectStatus, type ScriptState, SHOT_LAYOUTS, TAKE_TOPICS, type TakeAdvice } from "./types";
 
 const run = promisify(execFile);
 
@@ -42,15 +42,20 @@ const Analysis = z.object({
   words: z.array(z.object({ word: z.string(), start: z.number(), end: z.number(), probability: z.number().default(1) })),
 });
 
+const Script = z.object({ text: z.string().default(""), fixes: z.array(z.object({ at: z.number(), word: z.string() })).default([]), refused: z.array(z.number()).default([]) });
+
+const Corrections = z.array(z.object({ at: z.number(), heard: z.string(), written: z.string(), by: z.enum(["script", "person"]), refused: z.boolean().default(false) }));
+
 const Cut = z.object({ keeps: z.array(z.tuple([z.number(), z.number()])) });
 
 const TimelineFile = z.object({
   duration: z.number(),
   shots: z.array(
-    z.object({ index: z.number(), start: z.number(), end: z.number(), layout: z.enum(["split", "full", "speaker", "behind"]), scene: z.string().nullable(), kind: z.string().nullable() }),
+    z.object({ index: z.number(), start: z.number(), end: z.number(), layout: z.enum(SHOT_LAYOUTS), scene: z.string().nullable(), kind: z.string().nullable() }),
   ),
   captions: z.array(z.object({ start: z.number(), end: z.number(), text: z.string(), tone: z.string() })),
   sfx: z.array(z.object({ sound: z.string(), at: z.number() })),
+  finish: z.object({ eevee: z.number(), cycles: z.number(), best: z.enum(["raster", "eevee", "cycles"]) }).optional(),
 });
 
 const Concepts = z.array(
@@ -165,6 +170,13 @@ async function prepareSteps(id: string, job: Job | null): Promise<ProjectState["
   return steps.map(([step, done]) => ({ step, done }));
 }
 
+async function scriptState(id: string): Promise<ScriptState> {
+  const read = (name: string): Promise<unknown> => readFile(file(id, name), "utf8").then(JSON.parse).catch(() => null);
+  const script = Script.safeParse(await read("script.json"));
+  const corrections = Corrections.safeParse(await read("input/corrections.json"));
+  return { ...(script.success ? script.data : { text: "", fixes: [], refused: [] }), corrections: corrections.success ? corrections.data : [] };
+}
+
 async function cutState(id: string): Promise<CutState | null> {
   const analysis = await readFile(file(id, "work", "analysis.json"), "utf8").then(
     (text) => Analysis.parse(JSON.parse(text)),
@@ -183,6 +195,7 @@ async function cutState(id: string): Promise<CutState | null> {
   return {
     duration: analysis.duration,
     keeps: cut.keeps,
+    script: await scriptState(id),
     chunks,
     words: analysis.words.map((word) => ({
       text: word.word,
@@ -192,6 +205,14 @@ async function cutState(id: string): Promise<CutState | null> {
       chunk: chunkOf((word.start + word.end) / 2),
     })),
   };
+}
+
+const Advice = z.object({ advice: z.array(z.object({ id: z.enum(TAKE_TOPICS), verdict: z.enum(["good", "fair", "redo"]), value: z.number() })) });
+
+async function takeAdvice(id: string): Promise<TakeAdvice[]> {
+  return readFile(file(id, "input", "intake.json"), "utf8")
+    .then((text) => Advice.parse(JSON.parse(text)).advice)
+    .catch(() => []);
 }
 
 async function montageState(id: string): Promise<MontageState> {
@@ -214,7 +235,7 @@ export async function projectState(id: string): Promise<ProjectState | null> {
   const project = await readProject(id);
   if (!project) return null;
   const job = await readJob(projectDir(id));
-  const directing = job?.status !== "running" && ((await roleWorking(id, "director")) || (await roleWorking(id, "modeller")) || (await roleWorking(id, "cinematographer")) || (await roleWorking(id, "critic")));
+  const directing = job?.status !== "running" && ((await roleWorking(id, "director")) || (await roleWorking(id, "modeller")) || (await roleWorking(id, "colorist")) || ((await roleWorking(id, "art-director")) && (await exists(file(id, "scenario", "confirmed.json")))) || (await roleWorking(id, "cinematographer")) || (await roleWorking(id, "critic")));
   if (job?.status !== "running" && project.kind === "footage") await ensurePreview(id);
   return {
     project,
@@ -222,6 +243,7 @@ export async function projectState(id: string): Promise<ProjectState | null> {
     job: directing ? { kind: "agent", status: "running" } : job ? { kind: job.kind, status: job.status, error: job.error, progress: job.progress } : null,
     prepare: await prepareSteps(id, job),
     cut: await cutState(id),
+    takes: await takeAdvice(id),
     preview: await readPreview(id),
     scenario: await scenarioState(id),
     montage: await montageState(id),

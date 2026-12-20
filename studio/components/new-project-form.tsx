@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Box, Clapperboard } from "lucide-react";
+import { FilmGuide } from "@/components/film-guide";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { FileUpload } from "@/components/ui/file-upload";
@@ -127,6 +128,7 @@ export function NewProjectForm() {
         ))}
       </div>
       {!generated && <FileUpload accept={["video/*", ".mov", ".mp4", ".m4v"]} multiple={false} maxFiles={1} upload={upload} label={t.newVideo.drop} dropLabel={t.newVideo.dropping} browse={null} hint={t.newVideo.hint} />}
+      {!generated && <FilmGuide />}
       <Field>
         <FieldLabel htmlFor="title">{t.newVideo.videoTitle}</FieldLabel>
         <Input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required />

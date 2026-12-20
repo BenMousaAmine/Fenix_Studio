@@ -8,8 +8,11 @@ import { clock } from "./time";
 
 const COLORS: Record<ShotLayout, string> = {
   split: "bg-fenix-blue-9",
+  card: "bg-fenix-cyan-9",
   full: "bg-fenix-purple-9",
+  inset: "bg-fenix-pink-9",
   speaker: "bg-fenix-gray-8",
+  lower: "bg-fenix-amber-9",
   behind: "bg-fenix-teal-9",
 };
 
@@ -57,7 +60,7 @@ export function PlanTimeline({
         <span className="font-mono tabular-nums">
           {clock(time)} / {clock(timeline.duration)}
         </span>
-        {(Object.keys(COLORS) as ShotLayout[]).map((layout) => (
+        {(Object.keys(COLORS) as ShotLayout[]).filter((layout) => timeline.shots.some((shot) => shot.layout === layout)).map((layout) => (
           <span key={layout} className="flex items-center gap-1.5">
             <i className={cn("size-2.5 rounded-sm", COLORS[layout])} />
             {t.montage.layouts[layout]}
