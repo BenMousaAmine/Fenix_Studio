@@ -1,22 +1,21 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ThemeProvider } from "next-themes";
-import { LensFilter } from "@/components/lens-filter";
-import { LiquidGlassLens } from "@/components/liquid-glass-lens";
+import { MotionConfig } from "motion/react";
 import { Toaster } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { I18nProvider } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n/messages";
 
 export function Providers({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <MotionConfig reducedMotion="user">
       <I18nProvider locale={locale}>
-        {children}
-        <Toaster />
-        <LensFilter />
-        <LiquidGlassLens />
+        <TooltipProvider>
+          {children}
+          <Toaster position="top-right" offset={{ top: 60, right: 12 }} mobileOffset={{ top: 60 }} />
+        </TooltipProvider>
       </I18nProvider>
-    </ThemeProvider>
+    </MotionConfig>
   );
 }
