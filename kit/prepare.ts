@@ -5,8 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { z } from "zod";
-import { cutMedia, makeMaster, probeDuration, probeVideo, speechTrack } from "./media/ffmpeg.ts";
+import { gradeFor, type Grade } from "./grade.ts";
+import { advise, Measured, type Advice, type Intake } from "./intake.ts";
+import { cutMedia, makeMaster, masterWidth, probeDuration, probeVideo, speechTrack } from "./media/ffmpeg.ts";
 import { PlanError, zodIssues, type Issue } from "./plan/errors.ts";
+import { correct, moveRefs, readScript } from "./plan/script.ts";
 
 const run = promisify(execFile);
 
@@ -75,6 +78,8 @@ export interface PrepareResult {
   readonly uncertain: number;
   readonly faces: { readonly samples: number; readonly found: number };
   readonly person: boolean;
+  readonly advice: readonly Advice[];
+  readonly grade: Grade;
 }
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
@@ -219,6 +224,63 @@ async function claimDir(dir: string, source: string): Promise<void> {
   await writeFile(file, JSON.stringify(current));
 }
 
+async function judged(dir: string, source: Intake["source"], master: string, speech: string, face: string, duration: number): Promise<Intake> {
+  const file = path.join(dir, "input", "intake.json");
+  const kept = await readFile(file, "utf8")
+    .then((text) => Measured.parse((JSON.parse(text) as { measured: unknown }).measured))
+    .catch(() => null);
+  const measured = kept ?? Measured.parse(JSON.parse(await python(PYTHON.media, "intake.py", [master, "--face", face, "--speech", speech, "--duration", String(duration)])));
+  const intake: Intake = { version: 1, source, measured, advice: advise(measured, source) };
+  await writeFile(file, `${JSON.stringify(intake, null, 1)}\n`);
+  return intake;
+}
+
+async function transcribed(file: string, speech: string, language: string): Promise<Analysis> {
+  const cached = await readFile(file, "utf8")
+    .then((text) => Analysis.parse(JSON.parse(text)))
+    .catch(() => null);
+  if (cached?.language === language) return cached;
+  await python(PYTHON.whisper, "transcribe.py", [speech, "--out", file, "--lang", language]);
+  return Analysis.parse(JSON.parse(await readFile(file, "utf8")));
+}
+
+async function watched(dir: string, source: Intake["source"], master: string, speech: string, face: string, duration: number): Promise<{ track: FaceTrack; intake: Intake }> {
+  if (!(await exists(face))) await python(PYTHON.media, "face_track.py", [master, "--out", face]);
+  return { track: FaceTrack.parse(JSON.parse(await readFile(face, "utf8"))), intake: await judged(dir, source, master, speech, face, duration) };
+}
+
+async function writeWords(dir: string, analysis: Analysis, keeps: readonly Span[], language: string): Promise<{ all: CutWord[]; frames: number }> {
+  const input = (file: string): string => path.join(dir, "input", file);
+  const { words: spoken, corrections } = correct(analysis.words.filter((word) => keeps.some(([a, b]) => (word.start + word.end) / 2 >= a / FPS && (word.start + word.end) / 2 < b / FPS)), await readScript(dir));
+  await writeFile(input("corrections.json"), `${JSON.stringify(corrections, null, 1)}\n`);
+  const segments = remapWords(spoken, keeps, FPS);
+  const frames = keeps.reduce((sum, [a, b]) => sum + b - a, 0);
+  const all = segments.flat();
+  await writeFile(
+    input("words.json"),
+    JSON.stringify({
+      language,
+      text: all.map((word) => word.word).join(" "),
+      segments: segments.map((words) => ({ text: words.map((word) => word.word).join(" "), words })),
+    }),
+  );
+  await writeFile(input("transcript.txt"), transcriptText(segments, frames, FPS));
+  return { all, frames };
+}
+
+export async function rewords(dirPath: string): Promise<{ words: number; corrections: number }> {
+  const dir = path.resolve(dirPath);
+  const read = async (file: string): Promise<unknown> => JSON.parse(await readFile(path.join(dir, file), "utf8"));
+  const analysis = Analysis.parse(await read("work/analysis.json"));
+  const spoken = z.object({ language: z.string(), segments: z.array(z.object({ words: z.array(z.object({ word: z.string(), start: z.number(), end: z.number() })) })) }).parse(await read("input/words.json"));
+  const keeps = frameKeeps(parseCut(await read("cut.json")), await probeDuration(path.join(dir, "work", "master.mov")), FPS);
+  const { all } = await writeWords(dir, analysis, keeps, spoken.language);
+  const plan = await read("plan.json").catch(() => null);
+  if (plan) await writeFile(path.join(dir, "plan.json"), `${JSON.stringify(moveRefs(plan, spoken.segments.flatMap((segment) => segment.words), all), null, 1)}\n`);
+  const corrections = z.array(z.object({ refused: z.boolean().optional() })).parse(await read("input/corrections.json"));
+  return { words: all.length, corrections: corrections.filter((item) => !item.refused).length };
+}
+
 export async function prepare(sourcePath: string, dirPath: string, language: string, matte = false): Promise<PrepareResult> {
   const source = path.resolve(sourcePath);
   const dir = path.resolve(dirPath);
@@ -232,46 +294,23 @@ export async function prepare(sourcePath: string, dirPath: string, language: str
   const master = work("master.mov");
   if (!(await exists(master))) {
     const lut = info.transfer ? work("hdr2sdr.cube") : null;
-    if (lut && info.transfer) await python(PYTHON.media, "hdr.py", [info.transfer, lut]);
-    await makeMaster(source, work("master.part.mov"), lut, FPS);
+    if (lut && info.transfer) await python(PYTHON.media, "hdr.py", [info.transfer, lut, source]);
+    await makeMaster(source, work("master.part.mov"), lut, FPS, masterWidth(info.width));
     await rename(work("master.part.mov"), master);
   }
   const speech = work("speech.wav");
   if (!(await exists(speech))) await speechTrack(master, speech);
-  const faceFile = work("face.json");
-  if (!(await exists(faceFile))) await python(PYTHON.media, "face_track.py", [master, "--out", faceFile]);
-  const track = FaceTrack.parse(JSON.parse(await readFile(faceFile, "utf8")));
-
-  const analysisFile = work("analysis.json");
-  const cached = await readFile(analysisFile, "utf8").then(
-    (text) => Analysis.parse(JSON.parse(text)),
-    () => null,
-  );
-  const analysis =
-    cached && cached.language === language
-      ? cached
-      : await python(PYTHON.whisper, "transcribe.py", [speech, "--out", analysisFile, "--lang", language]).then(
-          async () => Analysis.parse(JSON.parse(await readFile(analysisFile, "utf8"))),
-        );
+  const shape = { width: info.width, height: info.height, hdr: info.transfer !== null };
+  const [analysis, { track, intake }] = await Promise.all([transcribed(work("analysis.json"), speech, language), watched(dir, shape, master, speech, work("face.json"), info.duration)]);
 
   const cutFile = path.join(dir, "cut.json");
   if (!(await exists(cutFile))) await writeFile(cutFile, cutJson(proposedCut(analysis)));
   const cut = parseCut(JSON.parse(await readFile(cutFile, "utf8")));
   const keeps = frameKeeps(cut, await probeDuration(master), FPS);
-  await cutMedia(master, keeps, FPS, input("plate.mp4"), input("voice.wav"));
+  const { grade, files } = await gradeFor({ dir, master, face: track, keeps, fps: FPS, sharpness: intake.measured.picture.sharpness ?? null }, (args) => python(PYTHON.media, "grade.py", args));
+  await cutMedia(master, keeps, FPS, input("plate.mp4"), input("voice.wav"), files);
 
-  const segments = remapWords(analysis.words, keeps, FPS);
-  const frames = keeps.reduce((sum, [a, b]) => sum + b - a, 0);
-  const all = segments.flat();
-  await writeFile(
-    input("words.json"),
-    JSON.stringify({
-      language,
-      text: all.map((word) => word.word).join(" "),
-      segments: segments.map((words) => ({ text: words.map((word) => word.word).join(" "), words })),
-    }),
-  );
-  await writeFile(input("transcript.txt"), transcriptText(segments, frames, FPS));
+  const { all, frames } = await writeWords(dir, analysis, keeps, language);
   const face = remapFace(track, keeps, FPS);
   await writeFile(input("face.json"), JSON.stringify(face));
   if (matte) await python(PYTHON.matte, "matte.py", [input("plate.mp4"), "-o", input("person.webm")]);
@@ -286,5 +325,47 @@ export async function prepare(sourcePath: string, dirPath: string, language: str
     uncertain: all.filter((word) => word.probability < UNCERTAIN).length,
     faces: { samples: face.samples.length, found: face.samples.filter((sample) => sample[1] !== null).length },
     person: matte,
+    advice: intake.advice,
+    grade,
   };
+}
+
+const PICTURES = 4;
+
+export async function regrade(dirPath: string): Promise<{ grade: Grade; sheet: string }> {
+  const dir = path.resolve(dirPath);
+  const [master, plate] = [path.join(dir, "work", "master.mov"), path.join(dir, "input", "plate.mp4")];
+  const read = async (...parts: string[]): Promise<unknown> => JSON.parse(await readFile(path.join(dir, ...parts), "utf8"));
+  if (!(await exists(master))) throw new Error(`${dirPath} has no prepared footage: run fenix prepare first`);
+  const keeps = frameKeeps(parseCut(await read("cut.json")), await probeDuration(master), FPS);
+  const { measured } = z.object({ measured: Measured }).parse(await read("input", "intake.json"));
+  const track = FaceTrack.parse(await read("work", "face.json"));
+  const { grade, files } = await gradeFor({ dir, master, face: track, keeps, fps: FPS, sharpness: measured.picture.sharpness ?? null }, (args) => python(PYTHON.media, "grade.py", args));
+  await cutMedia(master, keeps, FPS, plate, path.join(dir, "input", "voice.wav"), files);
+  return { grade, sheet: await gradeSheet(dir, master, plate, keeps) };
+}
+
+async function gradeSheet(dir: string, master: string, plate: string, keeps: readonly Span[]): Promise<string> {
+  const total = keeps.reduce((sum, [a, b]) => sum + b - a, 0);
+  const moments = Array.from({ length: PICTURES }, (_, i) => Math.round((total * (i + 0.5)) / PICTURES));
+  const original = (frame: number): number => {
+    let left = frame;
+    for (const [a, b] of keeps) {
+      if (left < b - a) return a + left;
+      left -= b - a;
+    }
+    return keeps.at(-1)![1] - 1;
+  };
+  const work = path.join(dir, "work", "grade");
+  await mkdir(path.join(dir, "look"), { recursive: true });
+  const shots = moments.flatMap((frame, i) => [
+    { file: path.join(work, `before-${i}.png`), from: master, at: original(frame) / FPS, label: `before ${(frame / FPS).toFixed(1)} s` },
+    { file: path.join(work, `after-${i}.png`), from: plate, at: frame / FPS, label: `after ${(frame / FPS).toFixed(1)} s` },
+  ]);
+  await Promise.all(shots.map((shot) => run("ffmpeg", ["-v", "error", "-y", "-ss", shot.at.toFixed(3), "-i", shot.from, "-frames:v", "1", "-vf", "scale=360:-2", shot.file])));
+  const out = path.join(dir, "look", "grade.jpg");
+  const job = path.join(work, "sheet.json");
+  await writeFile(job, JSON.stringify({ columns: PICTURES * 2, width: 360, out, frames: shots.map(({ file, label }) => ({ file, label })) }));
+  await python(PYTHON.media, "sheet.py", [job]);
+  return out;
 }

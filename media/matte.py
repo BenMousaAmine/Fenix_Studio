@@ -301,6 +301,22 @@ class DeadbandEMA:
         self.prev = a
         return a
 
+def quality(raw, wanted, step=3):
+    edges, flickers = [], []
+    last = None
+    for i in np.nonzero(wanted)[0]:
+        alpha = raw[i]
+        solid = alpha > 127
+        if i % step == 0 and solid.any():
+            border = np.count_nonzero(solid[:, 1:] != solid[:, :-1]) + np.count_nonzero(solid[1:] != solid[:-1])
+            edges.append(np.count_nonzero((alpha > 25) & (alpha < 230)) / max(1, border))
+        if last is not None and last[0] == i - 1 and solid.any():
+            flickers.append(np.count_nonzero(solid != last[1]) / np.count_nonzero(solid))
+        last = (i, solid)
+    if not edges:
+        return None
+    return dict(edge=round(float(np.percentile(edges, 80)), 2), flicker=round(float(np.median(flickers)), 4) if flickers else 0.0)
+
 def parse_ranges(s: str | None):
     if not s:
         return None
@@ -472,6 +488,7 @@ def main():
     t_pass1 = time.time() - T0
     cuts = [round(float(args.ss + i / fps), 3) for i in np.nonzero(cut_before[:n])[0]]
     log(f'pass 1 done: {n} frames, {int(wanted[:n].sum())} wanted, {n_inf} inferred, cuts at {cuts}')
+    marks = quality(raw, wanted[:n])
     refiner = Refiner(W, H, guided=not args.no_refine, decontam=not args.no_decontam, r=args.gf_r, eps=args.gf_eps, band=args.gf_band)
     ema = DeadbandEMA()
     tmp_out = args.out + '.part'
@@ -542,7 +559,7 @@ def main():
         raise SystemExit('ffmpeg encode failed')
     os.replace(tmp_out, args.out)
     wall = time.time() - T0
-    report = dict(out=args.out, frames=count, wanted=int(wanted[:n].sum()), inferred=n_inf, fps_src=info['fps_str'], size=f'{W}x{H}', model=args.model, device=device, infer_size=f'{sw}x{sh}', stride=args.stride, load_s=round(load_s, 1), infer_s_per_frame=round(t_inf / max(1, n_inf), 3), infer_fps=round(n_inf / max(1e-06, t_inf), 2), pass1_s=round(t_pass1, 1), pass2_s=round(time.time() - T1, 1), refine_s_per_frame=round(t_ref / max(1, count), 3), wall_s=round(wall, 1), overall_fps=round(count / wall, 2), cuts=cuts)
+    report = dict(quality=marks, out=args.out, frames=count, wanted=int(wanted[:n].sum()), inferred=n_inf, fps_src=info['fps_str'], size=f'{W}x{H}', model=args.model, device=device, infer_size=f'{sw}x{sh}', stride=args.stride, load_s=round(load_s, 1), infer_s_per_frame=round(t_inf / max(1, n_inf), 3), infer_fps=round(n_inf / max(1e-06, t_inf), 2), pass1_s=round(t_pass1, 1), pass2_s=round(time.time() - T1, 1), refine_s_per_frame=round(t_ref / max(1, count), 3), wall_s=round(wall, 1), overall_fps=round(count / wall, 2), cuts=cuts)
     side.write_text(json.dumps(dict(sig=sig, ranges=ranges, report=report), indent=1))
     print(json.dumps(report))
 if __name__ == '__main__':
