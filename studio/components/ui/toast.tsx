@@ -1,16 +1,14 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useTheme } from "next-themes";
 import { CircleAlert, CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 
 function Toaster({ ...props }: ToasterProps) {
-  const { theme = "system" } = useTheme();
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme="dark"
       className="toaster group"
       gap={10}
       icons={{

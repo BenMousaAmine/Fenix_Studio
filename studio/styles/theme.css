@@ -1,0 +1,42 @@
+:root {
+  --primary-foreground: var(--fenix-black);
+  --sidebar-primary-foreground: var(--fenix-black);
+  --info-foreground: var(--fenix-black);
+  --chart-1: var(--fenix-blue-9);
+  --radius: 0.875rem;
+  --fenix-hue: 44;
+  --fenix-chroma: 0.185;
+}
+
+.dark {
+  --fenix-blue-1: oklch(0.17 0.016 44);
+  --fenix-blue-2: oklch(0.2 0.024 44);
+  --fenix-blue-3: oklch(0.255 0.048 44);
+  --fenix-blue-4: oklch(0.3 0.072 44);
+  --fenix-blue-5: oklch(0.345 0.089 44);
+  --fenix-blue-6: oklch(0.395 0.1 44);
+  --fenix-blue-7: oklch(0.455 0.117 44);
+  --fenix-blue-8: oklch(0.53 0.141 44);
+  --fenix-blue-9: oklch(0.683 0.185 44);
+  --fenix-blue-10: oklch(0.743 0.165 44);
+  --fenix-blue-11: oklch(0.78 0.111 44);
+  --fenix-blue-12: oklch(0.92 0.037 44);
+  --fenix-gray-1: oklch(0.16 0 0);
+  --fenix-gray-2: oklch(0.185 0 0);
+  --fenix-gray-3: oklch(0.22 0 0);
+  --fenix-gray-4: oklch(0.25 0 0);
+  --fenix-gray-5: oklch(0.28 0 0);
+  --fenix-gray-6: oklch(0.315 0 0);
+  --fenix-gray-7: oklch(0.37 0 0);
+  --fenix-gray-8: oklch(0.46 0 0);
+  --fenix-gray-9: oklch(0.52 0 0);
+  --fenix-gray-10: oklch(0.57 0 0);
+  --fenix-gray-11: oklch(0.74 0 0);
+  --fenix-gray-12: oklch(0.94 0 0);
+}
+
+:root,
+body {
+  --fenix-font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-geist-mono: var(--font-plex-mono);
+}

@@ -1,12 +1,17 @@
 @import "tailwindcss";
 @import "../styles/fenix/index.css";
-@import "../styles/fenix/liquid-glass.css";
+@import "../styles/fenix/loaders.css";
+@import "../styles/theme.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+
+  html {
+    color-scheme: dark;
   }
 
   body {

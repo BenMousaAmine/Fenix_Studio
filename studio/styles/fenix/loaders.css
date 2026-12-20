@@ -1,0 +1,44 @@
+@keyframes fenix-loader-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fenix-loader-word {
+  0% {
+    translate: var(--fenix-loader-x) var(--fenix-loader-y);
+    rotate: var(--fenix-loader-r);
+    opacity: 0;
+  }
+  14% {
+    translate: var(--fenix-loader-x) var(--fenix-loader-y);
+    rotate: var(--fenix-loader-r);
+    opacity: 0.45;
+    animation-timing-function: var(--fenix-ease-in-out);
+  }
+  46%,
+  84% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 1;
+  }
+  96%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 0;
+  }
+}
+
+@layer components {
+  .fenix-loader {
+    animation: fenix-loader-in 200ms ease-out 200ms backwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fenix-loader,
+    .fenix-loader * {
+      animation: none !important;
+    }
+  }
+}
