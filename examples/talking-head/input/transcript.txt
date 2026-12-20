@@ -1,0 +1,9 @@
+# 36 words, 15.03 s (451 frames at 30 fps). index:word@start in seconds, ~ marks an uncertain word, [t] is when the line's last word ends.
+0:~Three@0.04 1:things@0.32 2:ruin@0.68 3:a@1.16 4:talking@1.40 5:video.@1.70 [2.06]
+6:Long@2.46 7:pauses.@2.96 [3.46]
+8:Tiny@3.85 9:Text@4.31 [4.79]
+10:~And@5.16 11:graphics@5.56 12:that@6.00 13:show@6.32 14:up@6.60 15:too@6.76 16:late.@6.96 [7.24]
+17:Fennec@7.56 18:Studio@8.12 19:cuts@8.40 20:the@8.94 21:silence.@9.16 [9.66]
+22:~Race@10.16 23:the@10.44 24:captions.@10.58 [10.92]
+25:and@11.36 26:lands@11.56 27:every@11.90 28:graphic@12.32 29:on@12.78 30:the@13.06 31:right@13.14 32:word.@13.40 [13.68]
+33:You@14.02 34:just@14.20 35:talked.@14.42 [14.70]

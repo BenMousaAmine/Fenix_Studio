@@ -21,6 +21,7 @@ __pycache__/
 /docs/*
 !/docs/guides/
 !/docs/plan-guide.md
+!/docs/media/
 /library/music/*
 /library/sfx/*
 !/library/*/manifest.json
@@ -38,3 +39,11 @@ __pycache__/
 !/examples/team-tech/input/
 /examples/team-tech/input/*
 !/examples/team-tech/input/words.json
+!/examples/talking-head/
+/examples/talking-head/*
+!/examples/talking-head/plan.json
+!/examples/talking-head/cut.json
+!/examples/talking-head/raw.mp4
+!/examples/talking-head/preview.jpg
+!/examples/talking-head/input/
+!/examples/talking-head/input/plate.mp4

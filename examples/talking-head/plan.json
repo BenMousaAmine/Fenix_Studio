@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "title": "Three things ruin a talking video",
+ "hold": 1,
+ "input": { "video": "input/plate.mp4", "voice": "input/voice.wav", "words": "input/words.json", "face": "input/face.json" },
+ "scenes": {
+  "list": {
+   "use": "checklist-card",
+   "props": { "title": ["3 THINGS", "that RUIN a video"], "circle": "3", "underline": "RUIN", "rows": ["Long pauses", "Tiny text", "Late graphics"] },
+   "cues": { "circle": { "word": 0 }, "underline": { "word": 2, "text": "ruin" }, "checks": [{ "word": 7, "text": "pauses" }, { "word": 9, "text": "text" }, { "word": 16, "text": "late" }] }
+  },
+  "cut": {
+   "use": "counter",
+   "props": { "from": 0, "to": 12, "label": ["seconds", "removed"] },
+   "cues": { "start": { "word": 19, "text": "cuts" }, "land": { "word": 21, "text": "silence" }, "labels": [{ "word": 21 }, { "word": 21, "offset": 0.2 }] }
+  },
+  "word": {
+   "use": "design-select",
+   "props": { "text": "On the\nright word", "label": "Graphic" },
+   "cues": { "select": { "word": 27, "text": "every" }, "resize": { "word": 31, "text": "right" } }
+  },
+  "end": { "use": "title-3d", "props": { "lines": ["FENIX", "STUDIO"], "tone": "concept" }, "cues": { "in": { "word": 33, "text": "You" } } }
+ },
+ "shots": [
+  { "at": 0, "layout": "split", "scene": "list" },
+  { "at": { "word": 3, "text": "a" }, "layout": "speaker", "zoom": 1.06, "push": 0.03 },
+  { "at": { "word": 6, "text": "Long" }, "layout": "split", "scene": "list" },
+  { "at": { "word": 17, "offset": -0.06 }, "layout": "speaker", "zoom": 1.04, "push": 0.03 },
+  { "at": { "word": 19, "text": "cuts" }, "layout": "split", "scene": "cut" },
+  { "at": { "word": 22, "offset": -0.06 }, "layout": "speaker", "zoom": 1.1, "push": 0.03 },
+  { "at": { "word": 25, "text": "and" }, "layout": "split", "scene": "word" },
+  { "at": { "word": 33, "text": "You", "offset": -0.1 }, "layout": "full", "scene": "end" }
+ ],
+ "captions": [
+  { "words": [0, 2] },
+  { "words": [3, 5], "text": "a talking video.", "tone": "loss" },
+  { "words": [6, 7] },
+  { "words": [8, 9] },
+  { "words": [10, 11] },
+  { "words": [12, 14] },
+  { "words": [15, 16], "tone": "loss" },
+  { "words": [17, 18], "text": "Fenix Studio", "tone": "concept" },
+  { "words": [19, 21], "text": "cuts the silence," },
+  { "words": [22, 24], "text": "writes the captions,", "tone": "concept" },
+  { "words": [25, 26] },
+  { "words": [27, 28], "tone": "concept" },
+  { "words": [29, 30] },
+  { "words": [31, 32], "tone": "payoff" },
+  { "words": [33, 35], "text": "You just talk.", "tone": "payoff" }
+ ]
+}
