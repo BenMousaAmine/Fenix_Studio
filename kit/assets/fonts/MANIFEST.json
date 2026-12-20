@@ -1,0 +1,52 @@
+{
+ "geist-latin.woff2": {
+  "name": "Geist",
+  "author": "The Geist Project Authors (Vercel)",
+  "source": "https://fonts.google.com/specimen/Geist",
+  "license": "SIL Open Font License 1.1",
+  "license_file": "LICENSE-Geist.txt",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "look fenix, titles and text"
+ },
+ "bodoni-moda-latin.woff2": {
+  "name": "Bodoni Moda, optical size 28",
+  "author": "The Bodoni Moda Project Authors",
+  "source": "https://fonts.google.com/specimen/Bodoni+Moda",
+  "license": "SIL Open Font License 1.1",
+  "license_file": "LICENSE-BodoniModa.txt",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "look editorial, titles"
+ },
+ "libre-franklin-latin.woff2": {
+  "name": "Libre Franklin",
+  "author": "The Libre Franklin Project Authors",
+  "source": "https://fonts.google.com/specimen/Libre+Franklin",
+  "license": "SIL Open Font License 1.1",
+  "license_file": "LICENSE-LibreFranklin.txt",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "look editorial, text"
+ },
+ "barlow-condensed-600.woff2": {
+  "name": "Barlow Condensed SemiBold",
+  "author": "The Barlow Project Authors",
+  "source": "https://fonts.google.com/specimen/Barlow+Condensed",
+  "license": "SIL Open Font License 1.1",
+  "license_file": "LICENSE-BarlowCondensed.txt",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "look technical, titles"
+ },
+ "bricolage-grotesque-latin.woff2": {
+  "name": "Bricolage Grotesque, optical size 48",
+  "author": "The Bricolage Grotesque Project Authors",
+  "source": "https://fonts.google.com/specimen/Bricolage+Grotesque",
+  "license": "SIL Open Font License 1.1",
+  "license_file": "LICENSE-BricolageGrotesque.txt",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "look warm, titles and text"
+ }
+}

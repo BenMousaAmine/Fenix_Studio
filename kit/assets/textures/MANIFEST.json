@@ -1,0 +1,20 @@
+{
+ "film.png": {
+  "name": "Film grain tile",
+  "author": "FenixVideo",
+  "source": "made by media/look_textures.py",
+  "license": "own work",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "final grain of the looks editorial and technical"
+ },
+ "paper.png": {
+  "name": "Paper fibre tile",
+  "author": "FenixVideo",
+  "source": "made by media/look_textures.py",
+  "license": "own work",
+  "resale": true,
+  "added": "2026-12-20",
+  "use": "paper of the look warm"
+ }
+}
