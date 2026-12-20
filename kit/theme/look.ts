@@ -1,48 +1,16 @@
+import { alpha, luminance, MIDDLE, mix, readable } from "./colour.ts";
+import { LOOKS, type LookName } from "./looks/index.ts";
+import { coloursOf, type Tweaks } from "./looks/preset.ts";
 import { neutral } from "./neutral.ts";
 import type { Theme } from "./theme.ts";
 
-export interface Look {
-  readonly mode: "dark" | "light";
-  readonly background?: string | undefined;
-  readonly accent?: string | undefined;
+export interface Look extends Tweaks {
+  readonly preset?: LookName | undefined;
 }
-
-type Rgb = readonly [number, number, number];
-
-const MIDDLE = 0.18;
-
-const rgb = (hex: string): Rgb => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
-const hex = (value: Rgb): string => `#${value.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
-
-export function mix(a: string, b: string, amount: number): string {
-  const from = rgb(a);
-  const to = rgb(b);
-  return hex([0, 1, 2].map((i) => from[i]! + (to[i]! - from[i]!) * amount) as unknown as Rgb);
-}
-
-export function luminance(color: string): number {
-  const [r, g, b] = rgb(color).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-export function contrast(a: string, b: string): number {
-  const [x, y] = [luminance(a), luminance(b)];
-  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-}
-
-export function readable(color: string, on: string, least: number): string {
-  const toward = luminance(on) > MIDDLE ? "#000000" : "#FFFFFF";
-  for (let step = 0; step <= 20; step++) {
-    const candidate = mix(color, toward, step / 20);
-    if (contrast(candidate, on) >= least) return candidate;
-  }
-  return toward;
-}
-
-const alpha = (color: string, value: number): string => `rgba(${rgb(color).join(",")},${value})`;
 
 export function themeFor(look: Look | null | undefined): Theme {
-  if (!look || (look.mode === "dark" && !look.background && !look.accent)) return neutral;
+  if (look?.preset) return LOOKS[look.preset].dress(coloursOf(LOOKS[look.preset], look));
+  if (!look || (look.mode !== "light" && !look.background && !look.accent)) return neutral;
   const base = neutral.palette;
   const ground = look.background ?? (look.mode === "light" ? "#F4F5F7" : neutral.ground);
   const light = luminance(ground) > MIDDLE;
@@ -56,6 +24,10 @@ export function themeFor(look: Look | null | undefined): Theme {
   const top = mix(ground, "#FFFFFF", light ? 0.45 : 0.045);
   const bottom = mix(ground, light ? ink : "#000000", light ? 0.05 : 0.12);
   const background = `radial-gradient(circle at 50% 6%,${glow},transparent 46%),radial-gradient(circle at 2px 2px,${dots} 1.6px,transparent 1.8px) 0 0/36px 36px,linear-gradient(180deg,${top},${bottom})`;
+  const surface = mix(ground, "#FFFFFF", light ? 0.8 : 0.08);
+  const versus = light
+    ? `linear-gradient(180deg,color-mix(in srgb,${loss} 9%,${ground}),color-mix(in srgb,${loss} 15%,${ground}))`
+    : `linear-gradient(180deg,color-mix(in srgb,${loss} 12%,${ground}),color-mix(in srgb,${loss} 6%,${ground}))`;
   return {
     ...neutral,
     name: light ? "light" : "dark",
@@ -65,13 +37,28 @@ export function themeFor(look: Look | null | undefined): Theme {
       ...base,
       ink,
       muted: readable(light ? mix(ink, ground, 0.42) : base.muted, ground, 4.5),
-      surface: mix(ground, "#FFFFFF", light ? 0.8 : 0.08),
+      surface,
       edge: light ? mix(ground, ink, 0.16) : mix(ground, "#FFFFFF", 0.2),
       concept,
       loss,
       payoff,
+      select: loss,
       success: light ? "#16A34A" : base.success,
     },
+    sheet: { ...neutral.sheet, chip: ground },
+    on: { ...neutral.on, concept: ground, select: ground },
+    tag: light ? { background: ink, color: ground } : { ...neutral.tag, color: ink },
+    stage: {
+      ...neutral.stage,
+      follows: "look",
+      backdrop: {
+        light: light ? "radial-gradient(70% 40% at 50% 44%,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 100%)" : neutral.stage.backdrop.light,
+        dark: light ? "radial-gradient(120% 80% at 50% 42%,#1d2940 0%,#0f1729 60%,#0b1120 100%)" : "radial-gradient(60% 34% at 50% 46%,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 100%)",
+      },
+      ink: { ...neutral.stage.ink, dark: light ? "#f8fafc" : ink },
+      plinth: surface,
+    },
+    versus,
     panel: { ...neutral.panel, background, edge: light ? alpha(ink, 0.14) : neutral.panel.edge },
     full: { background },
     caption: { ...neutral.caption, tones: { ...neutral.caption.tones, concept: readable(accent, "#0B0F17", 4.5) } },

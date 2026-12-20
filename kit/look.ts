@@ -58,7 +58,7 @@ async function nextFile(dir: string): Promise<string> {
   return path.join(dir, `look-${String(Math.max(0, ...used) + 1).padStart(2, "0")}.jpg`);
 }
 
-async function sheet(buildDir: string, shots: readonly { readonly time: number; readonly label: string }[], out: string, layout: { readonly columns: number; readonly width: number; readonly crop?: readonly [number, number] }): Promise<void> {
+export async function sheet(buildDir: string, shots: readonly { readonly time: number; readonly label: string }[], out: string, layout: { readonly columns: number; readonly width: number; readonly crop?: readonly [number, number] }): Promise<void> {
   const work = await mkdtemp(path.join(os.tmpdir(), "fenix-look-"));
   try {
     const files = await snapshots(buildDir, shots.map((shot) => shot.time), path.join(work, "frames"));
