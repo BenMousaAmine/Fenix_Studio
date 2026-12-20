@@ -1,0 +1,340 @@
+{
+"text": "Tre abitudini che rendono un team tech davvero veloce. Uno: si rilascia poco e spesso, meglio dieci piccoli aggiornamenti che uno enorme ogni tre mesi. Due: ogni problema ha un solo responsabile, se è di tutti, non è di nessuno. Tre: si scrive tutto, decisioni, errori, soluzioni, così chi arriva domani non riparte da zero. Tu lavori in un team tech? Quale di queste ti manca?",
+"segments": [
+{
+"words": [
+{
+"word": "Tre",
+"start": 0.12,
+"end": 0.5
+},
+{
+"word": "abitudini",
+"start": 0.52,
+"end": 1.06
+},
+{
+"word": "che",
+"start": 1.06,
+"end": 1.22
+},
+{
+"word": "rendono",
+"start": 1.22,
+"end": 1.54
+},
+{
+"word": "un",
+"start": 1.54,
+"end": 1.74
+},
+{
+"word": "team",
+"start": 1.74,
+"end": 1.9
+},
+{
+"word": "tech",
+"start": 1.9,
+"end": 2.2
+},
+{
+"word": "davvero",
+"start": 2.2,
+"end": 2.58
+},
+{
+"word": "veloce.",
+"start": 2.58,
+"end": 3.02
+},
+{
+"word": "Uno:",
+"start": 3.22,
+"end": 3.55
+},
+{
+"word": "si",
+"start": 3.68,
+"end": 3.88
+},
+{
+"word": "rilascia",
+"start": 3.88,
+"end": 4.22
+},
+{
+"word": "poco",
+"start": 4.22,
+"end": 4.46
+},
+{
+"word": "e",
+"start": 4.46,
+"end": 4.68
+},
+{
+"word": "spesso,",
+"start": 4.68,
+"end": 5.12
+},
+{
+"word": "meglio",
+"start": 5.48,
+"end": 5.7
+},
+{
+"word": "dieci",
+"start": 5.7,
+"end": 5.92
+},
+{
+"word": "piccoli",
+"start": 5.92,
+"end": 6.32
+},
+{
+"word": "aggiornamenti",
+"start": 6.32,
+"end": 6.8
+},
+{
+"word": "che",
+"start": 6.88,
+"end": 7.15
+},
+{
+"word": "uno",
+"start": 7.25,
+"end": 7.58
+},
+{
+"word": "enorme",
+"start": 7.58,
+"end": 7.96
+},
+{
+"word": "ogni",
+"start": 7.96,
+"end": 8.2
+},
+{
+"word": "tre",
+"start": 8.2,
+"end": 8.36
+},
+{
+"word": "mesi.",
+"start": 8.36,
+"end": 8.76
+},
+{
+"word": "Due:",
+"start": 9.4,
+"end": 9.75
+},
+{
+"word": "ogni",
+"start": 9.97,
+"end": 10.16
+},
+{
+"word": "problema",
+"start": 10.16,
+"end": 10.48
+},
+{
+"word": "ha",
+"start": 10.48,
+"end": 10.64
+},
+{
+"word": "un",
+"start": 10.64,
+"end": 10.68
+},
+{
+"word": "solo",
+"start": 10.68,
+"end": 10.86
+},
+{
+"word": "responsabile,",
+"start": 10.86,
+"end": 11.7
+},
+{
+"word": "se",
+"start": 11.86,
+"end": 11.95
+},
+{
+"word": "è",
+"start": 11.95,
+"end": 12.03
+},
+{
+"word": "di",
+"start": 12.03,
+"end": 12.16
+},
+{
+"word": "tutti,",
+"start": 12.16,
+"end": 12.4
+},
+{
+"word": "non",
+"start": 12.42,
+"end": 12.52
+},
+{
+"word": "è",
+"start": 12.52,
+"end": 12.58
+},
+{
+"word": "di",
+"start": 12.58,
+"end": 12.68
+},
+{
+"word": "nessuno.",
+"start": 12.68,
+"end": 13.1
+},
+{
+"word": "Tre:",
+"start": 13.35,
+"end": 13.55
+},
+{
+"word": "si",
+"start": 13.62,
+"end": 13.7
+},
+{
+"word": "scrive",
+"start": 13.7,
+"end": 14.04
+},
+{
+"word": "tutto,",
+"start": 14.04,
+"end": 14.3
+},
+{
+"word": "decisioni,",
+"start": 14.42,
+"end": 14.86
+},
+{
+"word": "errori,",
+"start": 14.96,
+"end": 15.22
+},
+{
+"word": "soluzioni,",
+"start": 15.26,
+"end": 15.8
+},
+{
+"word": "così",
+"start": 15.97,
+"end": 16.16
+},
+{
+"word": "chi",
+"start": 16.16,
+"end": 16.28
+},
+{
+"word": "arriva",
+"start": 16.28,
+"end": 16.58
+},
+{
+"word": "domani",
+"start": 16.58,
+"end": 17.05
+},
+{
+"word": "non",
+"start": 17.12,
+"end": 17.24
+},
+{
+"word": "riparte",
+"start": 17.24,
+"end": 17.58
+},
+{
+"word": "da",
+"start": 17.58,
+"end": 17.7
+},
+{
+"word": "zero.",
+"start": 17.7,
+"end": 18.0
+},
+{
+"word": "Tu",
+"start": 18.28,
+"end": 18.44
+},
+{
+"word": "lavori",
+"start": 18.44,
+"end": 18.84
+},
+{
+"word": "in",
+"start": 18.84,
+"end": 18.88
+},
+{
+"word": "un",
+"start": 18.88,
+"end": 18.92
+},
+{
+"word": "team",
+"start": 18.92,
+"end": 19.12
+},
+{
+"word": "tech?",
+"start": 19.12,
+"end": 19.46
+},
+{
+"word": "Quale",
+"start": 19.75,
+"end": 20.14
+},
+{
+"word": "di",
+"start": 20.14,
+"end": 20.36
+},
+{
+"word": "queste",
+"start": 20.36,
+"end": 20.64
+},
+{
+"word": "ti",
+"start": 20.64,
+"end": 20.74
+},
+{
+"word": "manca?",
+"start": 20.74,
+"end": 20.93
+}
+]
+}
+],
+"language": "it"
+}

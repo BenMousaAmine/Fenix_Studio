@@ -1,0 +1,26 @@
+{
+ "version": 1,
+ "title": "Inside a drone",
+ "duration": 12,
+ "hold": 0,
+ "scenes": {
+  "open": { "use": "title-3d", "props": { "kicker": "What is inside", "lines": ["a", "drone"], "tone": "concept" }, "cues": { "in": 0.15 } },
+  "drone": {
+   "use": "assembly-3d",
+   "props": {
+    "model": "fenix:drone",
+    "steps": [
+     { "parts": ["frame_bottom", "skids"], "label": "Frame" },
+     { "parts": ["motor_*"], "label": "Motors" },
+     { "parts": ["battery", "battery_strap"], "label": "Battery" },
+     { "parts": ["prop_*"], "label": "Propellers" }
+    ]
+   },
+   "cues": { "explode": 3.0, "labels": [4.0, 5.4, 6.8, 8.2], "assemble": 10.0 }
+  }
+ },
+ "shots": [
+  { "at": 0, "layout": "full", "scene": "open" },
+  { "at": 2.4, "layout": "full", "scene": "drone" }
+ ]
+}

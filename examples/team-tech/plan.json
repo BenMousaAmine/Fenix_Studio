@@ -1,0 +1,792 @@
+{
+ "version": 1,
+ "title": "Team tech - 3 abitudini",
+ "hold": 1,
+ "input": {
+  "video": "input/plate.mp4",
+  "voice": "input/voice.wav",
+  "words": "input/words.json",
+  "face": "input/face.json"
+ },
+ "music": {
+  "track": "brainiac",
+  "level": -11
+ },
+ "scenes": {
+  "hook": {
+   "use": "checklist-card",
+   "props": {
+    "title": [
+     "3 ABITUDINI",
+     "di un team VELOCE"
+    ],
+    "circle": "3",
+    "underline": "VELOCE",
+    "rows": [
+     "Rilascia poco e spesso",
+     "Un solo responsabile",
+     "Si scrive tutto"
+    ],
+    "swap": [
+     "QUALE",
+     "TI MANCA?"
+    ]
+   },
+   "cues": {
+    "circle": {
+     "word": 0,
+     "text": "Tre"
+    },
+    "underline": {
+     "word": 8,
+     "text": "veloce"
+    },
+    "reveal": {
+     "word": 51,
+     "text": "non"
+    },
+    "checks": [
+     {
+      "word": 52,
+      "text": "riparte"
+     },
+     17.49,
+     {
+      "word": 54,
+      "text": "zero"
+     }
+    ],
+    "swap": {
+     "word": 61,
+     "text": "Quale"
+    },
+    "highlight": [
+     {
+      "word": 61
+     },
+     {
+      "word": 62
+     },
+     {
+      "word": 63
+     }
+    ]
+   }
+  },
+  "sec1": {
+   "use": "section-card",
+   "props": {
+    "kicker": "ABITUDINE",
+    "number": "01",
+    "title": "Rilascia poco\ne spesso",
+    "step": 1,
+    "steps": 3
+   }
+  },
+  "sec2": {
+   "use": "section-card",
+   "props": {
+    "kicker": "ABITUDINE",
+    "number": "02",
+    "title": "Un solo\nresponsabile",
+    "step": 2,
+    "steps": 3
+   }
+  },
+  "sec3": {
+   "use": "section-card",
+   "props": {
+    "kicker": "ABITUDINE",
+    "number": "03",
+    "title": "Si scrive\ntutto",
+    "step": 3,
+    "steps": 3
+   }
+  },
+  "dep": {
+   "use": "notification-stack",
+   "props": {
+    "title": "Deploy",
+    "badge": "produzione",
+    "resting": 2,
+    "cards": [
+     {
+      "title": "Deploy completato ✓",
+      "accent": "v1.39",
+      "detail": "· in produzione"
+     },
+     {
+      "title": "Deploy completato ✓",
+      "accent": "v1.40",
+      "detail": "· in produzione"
+     },
+     {
+      "title": "Deploy completato ✓",
+      "accent": "v1.41",
+      "detail": "· in produzione"
+     },
+     {
+      "title": "Deploy completato ✓",
+      "accent": "v1.42",
+      "detail": "· in produzione"
+     }
+    ]
+   },
+   "cues": {
+    "drops": [
+     {
+      "word": 12,
+      "text": "poco"
+     },
+     {
+      "word": 14,
+      "text": "spesso"
+     }
+    ]
+   }
+  },
+  "whl": {
+   "use": "counter",
+   "props": {
+    "from": 3,
+    "to": 10,
+    "label": [
+     "piccoli",
+     "aggiornamenti"
+    ],
+    "items": [
+     "v1.41",
+     "v1.42",
+     "v1.43",
+     "v1.44",
+     "v1.45",
+     "v1.46",
+     "v1.47",
+     "v1.48",
+     "v1.49",
+     "v1.50"
+    ],
+    "resting": 4
+   },
+   "cues": {
+    "land": {
+     "word": 16,
+     "text": "dieci"
+    },
+    "labels": [
+     {
+      "word": 17,
+      "text": "piccoli"
+     },
+     {
+      "word": 18,
+      "text": "aggiornamenti"
+     }
+    ]
+   }
+  },
+  "cmp": {
+   "use": "comparison",
+   "props": {
+    "left": {
+     "label": "10 PICCOLI",
+     "count": 10
+    },
+    "right": {
+     "label": "1 ENORME"
+    },
+    "stamp": "OGNI 3 MESI"
+   },
+   "cues": {
+    "split": {
+     "word": 21,
+     "text": "enorme"
+    },
+    "stamp": {
+     "word": 23,
+     "text": "tre"
+    }
+   }
+  },
+  "kb": {
+   "use": "drag-assign",
+   "props": {
+    "from": {
+     "label": "Tutti",
+     "people": 5
+    },
+    "to": {
+     "label": "Responsabile"
+    },
+    "card": {
+     "tag": "BUG-231",
+     "title": "Il login\nnon funziona"
+    }
+   },
+   "cues": {
+    "grab": {
+     "word": 27,
+     "text": "problema"
+    },
+    "drop": {
+     "word": 31,
+     "text": "responsabile"
+    }
+   }
+  },
+  "nt": {
+   "use": "notes",
+   "props": {
+    "title": "Come lavoriamo",
+    "sections": [
+     {
+      "heading": "Decisioni",
+      "tone": "concept"
+     },
+     {
+      "heading": "Errori",
+      "tone": "loss"
+     },
+     {
+      "heading": "Soluzioni",
+      "tone": "payoff"
+     }
+    ]
+   },
+   "cues": {
+    "mark": {
+     "word": 43,
+     "text": "tutto",
+     "edge": "end"
+    },
+    "sections": [
+     {
+      "word": 44,
+      "text": "decisioni"
+     },
+     {
+      "word": 45,
+      "text": "errori"
+     },
+     {
+      "word": 46,
+      "text": "soluzioni"
+     }
+    ]
+   }
+  },
+  "cm": {
+   "use": "comment",
+   "props": {
+    "header": "Commenti",
+    "author": "Tu",
+    "avatar": "TU",
+    "meta": "adesso",
+    "text": "1, 2 o 3? Scrivilo qui sotto ↓",
+    "chips": [
+     "1",
+     "2",
+     "3"
+    ],
+    "reply": "Rispondi",
+    "placeholder": "Aggiungi un commento…"
+   },
+   "cues": {
+    "typed": {
+     "word": 60,
+     "text": "tech",
+     "edge": "end"
+    }
+   }
+  }
+ },
+ "shots": [
+  {
+   "at": 0.0,
+   "layout": "split",
+   "scene": "hook"
+  },
+  {
+   "at": 1.0,
+   "layout": "speaker",
+   "zoom": 1.08,
+   "push": 0.025
+  },
+  {
+   "at": 2.5333,
+   "layout": "split",
+   "scene": "hook"
+  },
+  {
+   "at": 3.2,
+   "layout": "full",
+   "scene": "sec1"
+  },
+  {
+   "at": 3.9,
+   "layout": "split",
+   "scene": "dep"
+  },
+  {
+   "at": 5.4667,
+   "layout": "split",
+   "scene": "whl"
+  },
+  {
+   "at": 6.8667,
+   "layout": "full",
+   "scene": "cmp"
+  },
+  {
+   "at": 8.7667,
+   "layout": "speaker",
+   "zoom": 1.08,
+   "push": 0.025
+  },
+  {
+   "at": 9.3667,
+   "layout": "full",
+   "scene": "sec2"
+  },
+  {
+   "at": 10.0333,
+   "layout": "split",
+   "scene": "kb"
+  },
+  {
+   "at": 11.8333,
+   "layout": "speaker",
+   "zoom": 1.08,
+   "push": 0.025
+  },
+  {
+   "at": 13.3,
+   "layout": "full",
+   "scene": "sec3"
+  },
+  {
+   "at": 14.0,
+   "layout": "split",
+   "scene": "nt"
+  },
+  {
+   "at": 15.9333,
+   "layout": "speaker",
+   "zoom": 1.08,
+   "push": 0.025
+  },
+  {
+   "at": 17.1,
+   "layout": "split",
+   "scene": "hook"
+  },
+  {
+   "at": 18.2333,
+   "layout": "split",
+   "scene": "cm"
+  },
+  {
+   "at": 19.7,
+   "layout": "split",
+   "scene": "hook"
+  },
+  {
+   "at": 20.6,
+   "layout": "speaker",
+   "zoom": 1.08,
+   "push": 0.025
+  }
+ ],
+ "captions": [
+  {
+   "words": [
+    0,
+    1
+   ]
+  },
+  {
+   "words": [
+    2,
+    3
+   ]
+  },
+  {
+   "words": [
+    4,
+    6
+   ]
+  },
+  {
+   "words": [
+    7,
+    8
+   ],
+   "tone": "concept"
+  },
+  {
+   "words": [
+    9,
+    9
+   ]
+  },
+  {
+   "words": [
+    10,
+    11
+   ]
+  },
+  {
+   "words": [
+    12,
+    14
+   ],
+   "tone": "concept"
+  },
+  {
+   "words": [
+    15,
+    16
+   ]
+  },
+  {
+   "words": [
+    17,
+    17
+   ]
+  },
+  {
+   "words": [
+    18,
+    18
+   ]
+  },
+  {
+   "words": [
+    19,
+    19
+   ]
+  },
+  {
+   "words": [
+    20,
+    21
+   ],
+   "tone": "loss"
+  },
+  {
+   "words": [
+    22,
+    24
+   ]
+  },
+  {
+   "words": [
+    25,
+    25
+   ]
+  },
+  {
+   "words": [
+    26,
+    28
+   ]
+  },
+  {
+   "words": [
+    29,
+    30
+   ],
+   "tone": "concept"
+  },
+  {
+   "words": [
+    31,
+    31
+   ],
+   "tone": "concept"
+  },
+  {
+   "words": [
+    32,
+    33
+   ]
+  },
+  {
+   "words": [
+    34,
+    35
+   ],
+   "tone": "loss"
+  },
+  {
+   "words": [
+    36,
+    37
+   ]
+  },
+  {
+   "words": [
+    38,
+    39
+   ],
+   "tone": "loss"
+  },
+  {
+   "words": [
+    40,
+    40
+   ]
+  },
+  {
+   "words": [
+    41,
+    43
+   ],
+   "tone": "concept"
+  },
+  {
+   "words": [
+    44,
+    44
+   ]
+  },
+  {
+   "words": [
+    45,
+    45
+   ]
+  },
+  {
+   "words": [
+    46,
+    46
+   ]
+  },
+  {
+   "words": [
+    47,
+    48
+   ]
+  },
+  {
+   "words": [
+    49,
+    50
+   ]
+  },
+  {
+   "words": [
+    51,
+    52
+   ]
+  },
+  {
+   "words": [
+    53,
+    54
+   ],
+   "tone": "payoff"
+  },
+  {
+   "words": [
+    55,
+    57
+   ]
+  },
+  {
+   "words": [
+    58,
+    60
+   ]
+  },
+  {
+   "words": [
+    61,
+    63
+   ]
+  },
+  {
+   "words": [
+    64,
+    65
+   ],
+   "tone": "concept"
+  }
+ ],
+ "sfx": [
+  {
+   "sound": "marker-scribble",
+   "at": 0.0711,
+   "volume": 0.391,
+   "duration": 0.542
+  },
+  {
+   "sound": "pencil-write",
+   "at": 2.4766,
+   "volume": 0.372,
+   "duration": 0.42
+  },
+  {
+   "sound": "marker-scribble",
+   "at": 17.1377,
+   "volume": 0.316,
+   "duration": 0.542
+  },
+  {
+   "sound": "pencil-write",
+   "at": 17.3766,
+   "volume": 0.316,
+   "duration": 0.3
+  },
+  {
+   "sound": "tech-ui-confirm",
+   "at": 17.6736,
+   "volume": 0.26,
+   "duration": 1.0
+  },
+  {
+   "sound": "tick-1",
+   "at": 19.6724,
+   "volume": 0.316,
+   "duration": 0.2
+  },
+  {
+   "sound": "pop-2",
+   "at": 20.0765,
+   "volume": 0.316,
+   "duration": 0.049
+  },
+  {
+   "sound": "pop-3",
+   "at": 20.2712,
+   "volume": 0.279,
+   "duration": 0.14
+  },
+  {
+   "sound": "wood-hit",
+   "at": 3.2064,
+   "volume": 0.465,
+   "duration": 0.235
+  },
+  {
+   "sound": "pop-1",
+   "at": 9.3766,
+   "volume": 0.465,
+   "duration": 0.219
+  },
+  {
+   "sound": "pop-3",
+   "at": 13.3045,
+   "volume": 0.446,
+   "duration": 0.14
+  },
+  {
+   "sound": "tech-notification-2",
+   "at": 4.1765,
+   "volume": 0.279,
+   "duration": 0.404
+  },
+  {
+   "sound": "pop-2",
+   "at": 4.6431,
+   "volume": 0.419,
+   "duration": 0.049
+  },
+  {
+   "sound": "tech-keyboard-burst",
+   "at": 5.4429,
+   "volume": 0.121,
+   "duration": 0.25
+  },
+  {
+   "sound": "pop-3",
+   "at": 5.6712,
+   "volume": 0.279,
+   "duration": 0.14
+  },
+  {
+   "sound": "send-swoosh",
+   "at": 7.4805,
+   "volume": 0.279,
+   "duration": 0.638
+  },
+  {
+   "sound": "impact-2",
+   "at": 7.6344,
+   "volume": 0.279,
+   "duration": 1.2
+  },
+  {
+   "sound": "wood-hit",
+   "at": 8.1731,
+   "volume": 0.353,
+   "duration": 0.235
+  },
+  {
+   "sound": "tick-1",
+   "at": 10.1057,
+   "volume": 0.372,
+   "duration": 0.2
+  },
+  {
+   "sound": "whoosh-cine",
+   "at": 10.3236,
+   "volume": 0.186,
+   "duration": 0.312
+  },
+  {
+   "sound": "ding-1",
+   "at": 10.8005,
+   "volume": 0.186,
+   "duration": 0.885
+  },
+  {
+   "sound": "typing-1",
+   "at": 13.9766,
+   "volume": 0.186,
+   "duration": 0.3
+  },
+  {
+   "sound": "marker-scribble",
+   "at": 14.2711,
+   "volume": 0.298,
+   "duration": 0.542
+  },
+  {
+   "sound": "tick-1",
+   "at": 14.339,
+   "volume": 0.316,
+   "duration": 0.2
+  },
+  {
+   "sound": "tech-keyboard-burst",
+   "at": 14.8763,
+   "volume": 0.205,
+   "duration": 0.22
+  },
+  {
+   "sound": "typing-1",
+   "at": 15.1766,
+   "volume": 0.223,
+   "duration": 0.26
+  },
+  {
+   "sound": "pop-2",
+   "at": 18.2098,
+   "volume": 0.372,
+   "duration": 0.049
+  },
+  {
+   "sound": "pop-1",
+   "at": 19.4099,
+   "volume": 0.279,
+   "duration": 0.219
+  },
+  {
+   "sound": "typing-1",
+   "at": 18.3099,
+   "volume": 0.167,
+   "duration": 1.1
+  }
+ ]
+}

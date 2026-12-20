@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "title": "Gallery - headline",
+ "hold": 0,
+ "input": { "video": "../team-tech/input/plate.mp4", "voice": "../team-tech/input/voice.wav", "words": "../team-tech/input/words.json", "face": "../team-tech/input/face.json" },
+ "scenes": {
+  "head": { "use": "headline", "props": { "states": ["Tre abitudini", "Un team\nveloce", "Quale ti manca?"], "tones": ["plain", "concept", "payoff"] },
+            "cues": { "swaps": [{ "word": 5, "text": "team" }, { "word": 9, "text": "Uno" }] } },
+  "big": { "use": "headline", "props": { "states": ["Rilascia\npoco", "e spesso"], "tones": ["concept", "loss"] },
+           "cues": { "swaps": [{ "word": 13, "text": "e" }] } }
+ },
+ "shots": [
+  { "at": 0, "layout": "split", "scene": "head" },
+  { "at": { "word": 10, "text": "si", "offset": -0.06 }, "layout": "full", "scene": "big" },
+  { "at": { "word": 15, "text": "meglio", "offset": -0.06 }, "layout": "speaker", "zoom": 1.08 }
+ ],
+ "captions": [ { "words": [0, 1] }, { "words": [2, 3] }, { "words": [4, 6] }, { "words": [7, 8], "tone": "concept" }, { "words": [9, 9] }, { "words": [10, 11] }, { "words": [12, 14], "tone": "concept" } ]
+}
