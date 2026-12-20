@@ -1,0 +1,24 @@
+{
+  "name": "fenix-studio",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "fenix": "node kit/cli.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --test \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "hyperframes": "0.10.46",
+    "three": "0.187.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2"
+  }
+}
