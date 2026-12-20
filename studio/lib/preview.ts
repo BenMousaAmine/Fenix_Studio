@@ -1,6 +1,8 @@
 import "server-only";
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
@@ -27,6 +29,20 @@ const working = ((globalThis as { __fenixPreview?: Set<string> }).__fenixPreview
 
 const file = (id: string, ...parts: string[]): string => path.join(projectDir(id), ...parts);
 
+export async function capture(id: string, times: readonly number[], out: string): Promise<string[]> {
+  const desk = await mkdtemp(path.join(os.tmpdir(), "fenix-capture-"));
+  try {
+    await cp(file(id, "build"), desk, { recursive: true, mode: constants.COPYFILE_FICLONE, filter: (source) => path.basename(source) !== ".hyperframes" });
+    await run(path.join(ROOT, "node_modules", ".bin", "hyperframes"), ["snapshot", "--at", times.map((time) => time.toFixed(2)).join(","), "--no-end", "-o", out, "."], {
+      cwd: desk,
+      env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1", HYPERFRAMES_NO_UPDATE_CHECK: "1", HYPERFRAMES_NO_AUTO_INSTALL: "1", HYPERFRAMES_SKIP_SKILLS: "1" },
+    });
+    return (await readdir(out)).filter((name) => name.endsWith(".png")).sort();
+  } finally {
+    await rm(desk, { recursive: true, force: true });
+  }
+}
+
 export async function makePoster(id: string): Promise<void> {
   const duration = await readFile(file(id, "build", "timeline.json"), "utf8").then(
     (text) => z.object({ duration: z.number() }).parse(JSON.parse(text)).duration,
@@ -35,11 +51,7 @@ export async function makePoster(id: string): Promise<void> {
   if (duration === null) return;
   const shots = file(id, ".poster");
   try {
-    await run(path.join(ROOT, "node_modules", ".bin", "hyperframes"), ["snapshot", "--at", (duration * 0.5).toFixed(2), "--no-end", "-o", shots, "."], {
-      cwd: file(id, "build"),
-      env: { ...process.env, HYPERFRAMES_NO_TELEMETRY: "1", HYPERFRAMES_NO_UPDATE_CHECK: "1", HYPERFRAMES_NO_AUTO_INSTALL: "1", HYPERFRAMES_SKIP_SKILLS: "1" },
-    });
-    const still = (await readdir(shots)).find((name) => name.endsWith(".png"));
+    const [still] = await capture(id, [duration * 0.5], shots);
     if (still) await run("ffmpeg", ["-v", "error", "-y", "-i", path.join(shots, still), "-vf", "scale=360:-2", file(id, "thumb.jpg")]);
   } finally {
     await rm(shots, { recursive: true, force: true });

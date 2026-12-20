@@ -9,10 +9,11 @@ import { readJob, runKit, type Job } from "./jobs";
 import { projectDir, PROJECTS } from "./paths";
 import { crewState, roleEvents, roleWorking } from "./agent";
 import { archiveInfo } from "./archive";
+import { filmState } from "./film";
 import { finishState } from "./finish";
 import { scenarioState } from "./scenario";
 import { ensurePreview, readPreview } from "./preview";
-import { SPOKEN, type Spoken, type CutState, type MontageState, type PrepareStep, type ProjectInfo, type ProjectState, type ProjectStatus, type ScriptState, SHOT_LAYOUTS, TAKE_TOPICS, type TakeAdvice } from "./types";
+import { SPOKEN, type Spoken, type CutState, type MontageState, type PrepareStep, type ProjectInfo, type ProjectState, type ProjectStatus, type ScriptState, type ShelfItem, SHOT_LAYOUTS, TAKE_TOPICS, type TakeAdvice } from "./types";
 
 const run = promisify(execFile);
 
@@ -215,7 +216,7 @@ async function takeAdvice(id: string): Promise<TakeAdvice[]> {
     .catch(() => []);
 }
 
-async function montageState(id: string): Promise<MontageState> {
+async function montageState(id: string, busy: boolean): Promise<MontageState> {
   const timeline = await readFile(file(id, "build", "timeline.json"), "utf8").then(
     (text) => TimelineFile.parse(JSON.parse(text)),
     () => null,
@@ -228,7 +229,8 @@ async function montageState(id: string): Promise<MontageState> {
     (text) => Concepts.parse(JSON.parse(text)),
     () => [],
   );
-  return { timeline, decisions, concepts, built: await modified(file(id, "build", "index.html")), events: await roleEvents(id, "director") };
+  const built = await modified(file(id, "build", "index.html"));
+  return { timeline, decisions, concepts, built, events: await roleEvents(id, "director"), ...(await filmState(id, built, timeline?.duration ?? null, busy)) };
 }
 
 export async function projectState(id: string): Promise<ProjectState | null> {
@@ -246,7 +248,7 @@ export async function projectState(id: string): Promise<ProjectState | null> {
     takes: await takeAdvice(id),
     preview: await readPreview(id),
     scenario: await scenarioState(id),
-    montage: await montageState(id),
+    montage: await montageState(id, directing || job?.status === "running"),
     crew: await crewState(id),
     finish: await finishState(id),
     archive: await archiveInfo(id),
@@ -260,6 +262,15 @@ export async function listProjects(): Promise<ProjectState[]> {
   return states
     .filter((state): state is ProjectState => state !== null)
     .sort((a, b) => b.project.createdAt.localeCompare(a.project.createdAt));
+}
+
+export async function projectShelf(): Promise<ShelfItem[]> {
+  const ids = (await readdir(PROJECTS).catch(() => [])).filter((name) => /^[a-z0-9-]+$/.test(name));
+  const projects = await Promise.all(ids.map(async (id) => ({ project: await readProject(id), thumb: await exists(file(id, "thumb.jpg")) })));
+  return projects
+    .flatMap(({ project, thumb }) => (project ? [{ project, thumb }] : []))
+    .sort((a, b) => b.project.createdAt.localeCompare(a.project.createdAt))
+    .map(({ project, thumb }) => ({ id: project.id, title: project.title, thumb: thumb ? `/api/projects/${project.id}/files/thumb.jpg` : null }));
 }
 
 async function makeThumb(id: string): Promise<void> {

@@ -174,8 +174,15 @@ export interface CrewInfo {
   readonly roles: readonly CrewRole[];
 }
 
+export interface FilmInfo {
+  readonly src: string;
+  readonly count: number;
+}
+
 export interface MontageState {
   readonly timeline: Timeline | null;
+  readonly film: FilmInfo | null;
+  readonly filming: boolean;
   readonly decisions: readonly Decision[];
   readonly concepts: readonly Concept[];
   readonly built: number | null;
@@ -346,6 +353,12 @@ export interface TakeAdvice {
   readonly id: (typeof TAKE_TOPICS)[number];
   readonly verdict: "good" | "fair" | "redo";
   readonly value: number;
+}
+
+export interface ShelfItem {
+  readonly id: string;
+  readonly title: string;
+  readonly thumb: string | null;
 }
 
 export interface ProjectState {
