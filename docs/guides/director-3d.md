@@ -17,3 +17,24 @@
   step, 3-4.5 s open so the labels can be read, then `assemble` and 1.5-2 s on the finished product.
 - End on one clear line (the point, or what to do next), in the last scene or a short closing scene of 1.5-2.5 s.
 - Music always (it is the only sound bed), plus a sound on what lands, opens or closes.
+
+## The camera
+
+The camera inside a 3D scene is not yours: leave `shots` and the `camera` cue of 3D scenes to the director of
+photography, who works after you. What helps the camera is yours: give every labelled part about 1 s before the
+next label, so there is time for a close view of it.
+Labels of a 3D product are shown a few at a time when all together would cover it.
+
+## 3D models
+
+A model is a folder with `model.glb`, `parts.json` (name, group, material and size of each part) and its textures. The
+modeller builds the models of a video in `models/` before you start; you only use them. Read `models/<name>/parts.json`
+for the names: `steps` and camera shots take group or part names, and `*` matches many (`motor_*`).
+
+Built in: `fenix:drone`, a 5-inch racing quadcopter. Its groups: `frame_bottom`, `skids`, `frame_top`, `standoffs`,
+`screws`, `arm_fl` `arm_fr` `arm_rl` `arm_rr` (`arm_*`), `motor_fl` ... (`motor_*`), `prop_fl` ... (`prop_*`), `esc`,
+`flight_controller`, `battery`, `battery_strap`, `power_lead`, `gps`, `camera`, `action_camera`, `video_transmitter`,
+`antenna`, `receiver`.
+
+When a model is missing, or a part the story names is not in it, ask the modeller: write `crew/requests.json` as
+`[{ "to": "modeller", "ask": "what is needed, complete in itself" }]` and finish your turn.

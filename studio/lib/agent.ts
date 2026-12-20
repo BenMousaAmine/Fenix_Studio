@@ -5,7 +5,8 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { readEvents as deskEvents, sharedDesk, working, type Desk } from "./crew/launch.ts";
-import { CHAINS, deskOf, judge, modelAsk, notesFile, readCrew, shootAsk, start, turn, work, type Crew } from "./crew/pipeline.ts";
+import { readLook } from "./crew/looks.ts";
+import { CHAINS, decideLook, deskOf, gradeAsk, judge, modelAsk, notesFile, readCrew, shootAsk, start, turn, undecided, work, type Crew } from "./crew/pipeline.ts";
 import { ROLES, type RoleContext, type RoleId } from "./crew/roles.ts";
 import type { Locale } from "./i18n/messages";
 import { readJob } from "./jobs";
@@ -80,9 +81,9 @@ async function inspect(dir: string, review: boolean): Promise<string | null> {
   }
 }
 
-function crewOf(project: ProjectInfo, locale: Locale, scenario: boolean, narrated: boolean, review = true): Crew {
+function crewOf(project: ProjectInfo, locale: Locale, scenario: boolean, narrated: boolean, review = true, look: RoleContext["look"] = null): Crew {
   const dir = projectDir(project.id);
-  return { root: ROOT, dir, roles: ROLES, chain: CHAINS[project.kind], context: { locale, project, scenario, narrated }, inspect: () => inspect(dir, review) };
+  return { root: ROOT, dir, roles: ROLES, chain: CHAINS[project.kind], context: { locale, project, scenario, narrated, look }, inspect: () => inspect(dir, review) };
 }
 
 const briefOf = (project: ProjectInfo): string => [project.title, project.brief].filter(Boolean).join(". ");
@@ -111,7 +112,12 @@ async function narratedScenario(id: string): Promise<boolean> {
   );
 }
 
-export async function askDirector(project: ProjectInfo, message: string, locale: Locale, fresh = false, modelFirst = true): Promise<void> {
+async function lookFor(dir: string): Promise<RoleContext["look"]> {
+  const { current, by } = await readLook(dir);
+  return current ? { pick: current, chosen: by !== "art-director" } : null;
+}
+
+export async function askDirector(project: ProjectInfo, message: string, locale: Locale, fresh = false, prepare = true): Promise<void> {
   const dir = projectDir(project.id);
   const desk = deskOf(dir, "director");
   if (await exists(path.join(dir, "archive.json"))) throw new Error("this project is archived: bring it back first");
@@ -121,12 +127,22 @@ export async function askDirector(project: ProjectInfo, message: string, locale:
   const narrated = project.kind === "3d" && scenario && (await narratedScenario(project.id));
   const before = fresh ? null : await recall(desk);
   const produce = own(dir, desk) && (fresh || !(await exists(path.join(dir, "build", "index.html"))));
-  const crew = crewOf(project, locale, scenario, narrated);
+  const look = fresh || !(await exists(path.join(dir, "plan.json"))) ? await lookFor(dir) : null;
+  const crew = crewOf(project, locale, scenario, narrated, true, look);
   const modelled = (await readdir(path.join(dir, "models"), { withFileTypes: true }).catch(() => [])).some((entry) => entry.isDirectory());
-  if (modelFirst && produce && fresh && scenario && project.kind === "3d" && !modelled) {
-    const modelling = await turn(crew, "modeller", { message: modelAsk, fresh: true });
-    void modelling.done.then(() => askDirector(project, message, locale, fresh, false)).catch(() => undefined);
-    return;
+  if (prepare && produce && fresh && scenario) {
+    const before = [
+      ...((await undecided(dir)) ? [await decideLook(crew)] : []),
+      ...(project.kind === "3d" && !modelled ? [await turn(crew, "modeller", { message: modelAsk, fresh: true })] : []),
+    ];
+    const colour = project.kind === "footage" && (await exists(path.join(dir, "grade.json"))) && !(await exists(notesFile(dir, "colorist")));
+    if (before.length > 0 || colour) {
+      void Promise.all(before.map((running) => running?.done))
+        .then(async () => (colour ? (await turn(crew, "colorist", { message: gradeAsk, fresh: true })).done : null))
+        .then(() => askDirector(project, message, locale, fresh, false))
+        .catch(() => undefined);
+      return;
+    }
   }
   const running = await work(crew, "director", { message, fresh: fresh || before !== null, ...(before ? { extra: before } : {}) });
   void running.done
@@ -142,7 +158,9 @@ export async function askDirector(project: ProjectInfo, message: string, locale:
 }
 
 export async function askWriter(project: ProjectInfo, message: string, images: readonly string[], locale: Locale): Promise<void> {
-  await work(crewOf(project, locale, false, false), "writer", { message, images });
+  const crew = crewOf(project, locale, false, false);
+  const writing = await work(crew, "writer", { message, images });
+  void writing.done.then((outcome) => (outcome.ok ? decideLook(crew) : null)).catch(() => undefined);
 }
 
 const alone = (locale: Locale): RoleContext => ({ locale, project: null, scenario: false, narrated: false });

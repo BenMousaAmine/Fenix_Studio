@@ -19,10 +19,20 @@ list named in your instructions.
 }
 ```
 
-`"look"` (optional) sets the colours of the whole video: `{ "mode": "dark" | "light", "background": "#RRGGBB",
-"accent": "#RRGGBB" }`. Leave `background` and `accent` out to keep the house ones. The accent becomes the `concept` tone
-everywhere; the kit corrects colours that would not be readable on the background. `assembly-3d` follows it when its
-`stage` is `auto`. Without `look` the video is dark blue with a teal accent.
+`"look"` (optional) is the identity of the whole video: type, background, cards, captions, motion, 3D studio, grain.
+`{ "preset": "warm" }` picks one of four:
+
+- `fenix`: white interface in daylight, round cards, one blue. Software, services, how-to.
+- `editorial`: printed magazine, Bodoni on the left, flat. Opinions, stories, people.
+- `technical`: graphite data sheet, tall capitals, amber. Products, electronics.
+- `warm`: ochre paper, cream cut-outs, chunky letters. Food, plants, crafts, home.
+
+No scene takes a `color` of its own with a preset: `fenix check` fails. `mode` (`dark` or `light`), `background` and
+`accent` (`#RRGGBB`) retouch the preset, or the dark blue and teal house look when there is none; the kit keeps the text
+readable. When the scenario gives a look, copy it as it is.
+
+`"cover"` (optional, a time) is the frame shown before the video plays: one where a title is complete and readable. Leave it
+out and the kit takes the first title.
 
 Optional: `"hold": 1` (seconds the last frame stays after the voice, default 1; use 2 when the video ends on a
 question so the call to action stays readable), `"platforms": ["reels", "tiktok", "shorts"]` (default all three; only
@@ -45,10 +55,6 @@ question so the call to action stays readable), `"platforms": ["reels", "tiktok"
   and lower than the safe area, with floor and shadow to the edges. Texts stay inside the safe area of the platforms.
 - No text goes under 44 px: labels 44, captions 64, titles 96 and more. A text that is too long does not get smaller:
   the check fails and names it. Write less: 1-3 words for a label, 2-3 short lines for a title.
-- Labels of a 3D product are shown a few at a time when all together would cover it.
-- The camera inside a 3D scene is not yours: leave `shots` and the `camera` cue of 3D scenes to the director of
-  photography, who works after you. What helps the camera is yours: give every labelled part about 1 s before the
-  next label, so there is time for a close view of it.
 - `fenix check` fails when a text is under its minimum or when the subject of a full shot fills less than 55% of the
   height and less than 80% of the width of the safe area. The finding names the text or the shot.
 
@@ -60,24 +66,10 @@ Every time is seconds on the timeline of the video, or a word reference: `{ "wor
 
 ## Shots and scenes
 
-`shots` is a list in time order; the first starts at 0; each lasts until the next one. A scene is either a split scene
-or a full scene, never both; a full scene is either shown full or behind, never both. One scene can be shown by several
+`shots` is a list in time order; the first starts at 0; each lasts until the next one. A scene is made
+for one size: the top of the screen (`split`, `card`) or all of it (`full`, `inset`, `behind`; one shown behind is only for that). One scene can be shown by several
 shots (return to the same card later): its clock runs from its first shot to the end of its last shot and it keeps
 animating off screen. Every cue must fall inside that span.
-
-## 3D models
-
-A model is a folder with `model.glb`, `parts.json` (name, group, material and size of each part) and its textures. The
-modeller builds the models of a video in `models/` before you start; you only use them. Read `models/<name>/parts.json`
-for the names: `steps` and camera shots take group or part names, and `*` matches many (`motor_*`).
-
-Built in: `fenix:drone`, a 5-inch racing quadcopter. Its groups: `frame_bottom`, `skids`, `frame_top`, `standoffs`,
-`screws`, `arm_fl` `arm_fr` `arm_rl` `arm_rr` (`arm_*`), `motor_fl` ... (`motor_*`), `prop_fl` ... (`prop_*`), `esc`,
-`flight_controller`, `battery`, `battery_strap`, `power_lead`, `gps`, `camera`, `action_camera`, `video_transmitter`,
-`antenna`, `receiver`.
-
-When a model is missing, or a part the story names is not in it, ask the modeller: write `crew/requests.json` as
-`[{ "to": "modeller", "ask": "what is needed, complete in itself" }]` and finish your turn.
 
 ## Sound
 

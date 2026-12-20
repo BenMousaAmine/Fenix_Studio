@@ -3,16 +3,18 @@ import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { launch, ownDesk, sharedDesk, type Desk, type Outcome, type Running } from "./launch.ts";
+import { readLook } from "./looks.ts";
 import { builtins, takes, together, type Registry, type Role, type RoleContext } from "./roles.ts";
 
 const ROUNDS = 2;
 const NOTE_LINES = 10;
+const LONG = 60_000;
 
 export type Chain = readonly (readonly string[])[];
 
 export const CHAINS: Readonly<Record<"footage" | "3d", Chain>> = {
-  footage: [["writer"], ["director"], ["cinematographer"], ["critic"]],
-  "3d": [["writer"], ["modeller"], ["director"], ["cinematographer"], ["critic"]],
+  footage: [["writer"], ["art-director"], ["colorist"], ["director"], ["cinematographer"], ["critic"]],
+  "3d": [["writer"], ["art-director", "modeller"], ["director"], ["cinematographer"], ["critic"]],
 };
 
 export interface Crew {
@@ -313,10 +315,32 @@ const fullAsk = (brief: string): string =>
 
 export const modelAsk = "The scenario is confirmed. Build the 3D model of its subject, as your guide says: everything the beats show must be in it, with the parts they name.";
 
+export const lookAsk = "The story is ready. Choose the look of this video, as your guide says.";
+
+async function told(dir: string): Promise<boolean> {
+  return readFile(path.join(dir, "scenario.json"), "utf8")
+    .then((text) => z.object({ beats: z.array(z.unknown()).min(1) }).safeParse(JSON.parse(text)).success)
+    .catch(() => false);
+}
+
+export async function undecided(dir: string): Promise<boolean> {
+  return (await told(dir)) && (await readLook(dir)).current === null;
+}
+
+export async function decideLook(crew: Crew): Promise<Running | null> {
+  return (await undecided(crew.dir)) ? turn(crew, "art-director", { message: lookAsk, fresh: true }) : null;
+}
+
+export const gradeAsk = "The footage is prepared and the look is chosen. Judge its colour and touch it only where needed, as your guide says.";
+
 export const shootAsk = "The director has finished the edit. Give the 3D scenes their camera: shots and camera cues, as your guide says.";
 
 const fixAsk = (mine: readonly Defect[]): string =>
   ["The critic, who did not see how the video was made, judged it. These defects are yours: fix them and nothing else, then build, check and look as usual.", ...mine.map((defect) => `- ${defect.text}`)].join("\n");
+
+async function long(crew: Crew, id: string): Promise<boolean> {
+  return ((await readCrew(crew.dir))?.roles[id]?.context ?? 0) > LONG;
+}
 
 export async function judge(crew: Crew, brief: string, rounds = ROUNDS): Promise<Judgement | null> {
   const sent: Judgement["sent"] = [];
@@ -339,7 +363,7 @@ export async function judge(crew: Crew, brief: string, rounds = ROUNDS): Promise
     await writeFile(judgementFile(crew.dir), `${JSON.stringify(judgement, null, 1)}\n`);
     if (send.size === 0 || round >= rounds) return judgement;
     for (const [owner, mine] of send) {
-      const fixing = await turn(crew, owner, { message: fixAsk(mine) });
+      const fixing = await turn(crew, owner, { message: fixAsk(mine), fresh: await long(crew, owner) });
       if (!(await fixing.done).ok) return judgement;
       sent.push({ owner, round: round + 1, defects: mine.map((defect) => defect.text) });
     }

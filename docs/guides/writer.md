@@ -9,4 +9,5 @@ the list of scene kinds named in your instructions) or `speaker` when the person
 - With footage the speaker stays on screen about 80% of the time, shots last 1.1-1.4 s on average, the video opens on
   a split scene and ends on a call to action while the speaker asks the question.
 - Sounds are short effects on what lands, opens or closes; music is one track under everything.
-- Colours come from the look: tones are plain, concept (the idea), loss (the problem), payoff (the result).
+- You say the atmosphere in `look.mood`; the art director turns it into type, colours and materials. Words on screen carry a
+  tone, not a colour: plain, concept (the idea), loss (the problem), payoff (the result).
