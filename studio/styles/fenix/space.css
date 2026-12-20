@@ -1,0 +1,27 @@
+:root {
+  --radius: 0.625rem;
+  --fenix-gutter: clamp(1rem, 0.5rem + 2vw, 2rem);
+  --fenix-section: clamp(4rem, 3rem + 5vw, 8rem);
+  --fenix-target-min: 2.75rem;
+}
+
+@theme {
+  --spacing: 0.25rem;
+  --container-prose: 42rem;
+  --container-content: 72rem;
+  --container-wide: 90rem;
+}
+
+@theme inline {
+  --radius-xs: calc(var(--radius) - 6px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --spacing-gutter: var(--fenix-gutter);
+  --spacing-section: var(--fenix-section);
+  --spacing-target: var(--fenix-target-min);
+}

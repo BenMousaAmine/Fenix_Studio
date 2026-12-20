@@ -1,0 +1,171 @@
+:root {
+  --fenix-material-rim: oklch(1 0 0 / 0.6);
+  --fenix-material-highlight: oklch(1 0 0 / 0.75);
+  --fenix-material-edge: oklch(1 0 0 / 0.16);
+  --fenix-material-fallback: color-mix(in oklch, var(--card) 94%, transparent);
+  --fenix-material-scrim: oklch(0.16 0.01 262 / 0.35);
+  --fenix-material-scrim-fallback: oklch(0.16 0.01 262 / 0.78);
+  --fenix-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+.dark {
+  --fenix-material-rim: oklch(1 0 0 / 0.1);
+  --fenix-material-highlight: oklch(1 0 0 / 0.18);
+  --fenix-material-edge: oklch(1 0 0 / 0.05);
+}
+
+@layer components {
+[data-material] {
+  --m-bg: var(--card);
+  --m-fallback-bg: var(--card);
+  --m-contrast-bg: var(--card);
+  --m-blur: 0px;
+  --m-saturate: 1;
+  --m-rim: var(--border);
+  --m-shadow: none;
+  --m-fg: var(--card-foreground);
+  --m-grain: none;
+  background: var(--m-fallback-bg);
+  color: var(--m-fg);
+  border: 1px solid var(--m-rim);
+  box-shadow: var(--m-shadow);
+}
+
+[data-material="tinted"] {
+  --m-bg: color-mix(in oklch, var(--card) 90%, transparent);
+  --m-fallback-bg: var(--m-bg);
+}
+
+[data-material="frosted-thin"] {
+  --m-bg: color-mix(in oklch, var(--card) 40%, transparent);
+  --m-fallback-bg: var(--fenix-material-fallback);
+  --m-blur: 8px;
+  --m-saturate: 1.4;
+  --m-grain: var(--fenix-grain);
+  --m-rim: var(--fenix-material-rim);
+  --m-shadow: var(--fenix-shadow-sm);
+}
+
+[data-material="frosted-regular"] {
+  --m-bg: color-mix(in oklch, var(--card) 60%, transparent);
+  --m-fallback-bg: var(--fenix-material-fallback);
+  --m-blur: 16px;
+  --m-saturate: 1.5;
+  --m-rim: var(--fenix-material-rim);
+  --m-shadow: var(--fenix-shadow-md);
+}
+
+[data-material="frosted-thick"] {
+  --m-bg: color-mix(in oklch, var(--card) 75%, transparent);
+  --m-fallback-bg: var(--fenix-material-fallback);
+  --m-blur: 20px;
+  --m-saturate: 1.6;
+  --m-rim: var(--fenix-material-rim);
+  --m-shadow: var(--fenix-shadow-lg);
+}
+
+[data-material="liquid-regular"] {
+  --m-bg: color-mix(in oklch, var(--card) 30%, transparent);
+  --m-fallback-bg: var(--fenix-material-fallback);
+  --m-blur: 16px;
+  --m-saturate: 1.5;
+  --m-rim: var(--fenix-material-rim);
+  --m-shadow: inset 0 1px 0 var(--fenix-material-highlight), inset 0 -1px 0 var(--fenix-material-edge), inset 0 0 0 1px var(--fenix-material-edge), var(--fenix-shadow-md);
+}
+
+[data-material="liquid-clear"] {
+  --m-bg: var(--fenix-material-scrim);
+  --m-fallback-bg: var(--fenix-material-scrim-fallback);
+  --m-contrast-bg: oklch(0 0 0 / 0.9);
+  --m-blur: 8px;
+  --m-saturate: 1.2;
+  --m-fg: var(--fenix-white);
+  --m-rim: oklch(1 0 0 / 0.35);
+  --m-shadow: inset 0 1px 0 oklch(1 0 0 / 0.55), inset 0 0 0 1px oklch(1 0 0 / 0.08), var(--fenix-shadow-md);
+}
+
+[data-material="glass"] {
+  --m-bg: color-mix(in oklch, var(--card) var(--glass-tint, 12%), transparent);
+  --m-fallback-bg: var(--fenix-material-fallback);
+  --m-blur: 12px;
+  --m-saturate: 1.5;
+  --m-rim: var(--fenix-material-rim);
+  --m-shadow: inset 0 1px 0 var(--fenix-material-highlight), inset 0 0 0 1px var(--fenix-material-edge), var(--fenix-shadow-lg);
+}
+
+[data-material="glass"] > [data-slot="glass-rim"] {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0) 38%, oklch(1 0 0 / 0) 62%, oklch(1 0 0 / 0.45));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: var(--glass-specular, 0.55);
+}
+
+[data-material="glass"][data-glass="refract"] > [data-slot="glass-rim"] {
+  opacity: calc(var(--glass-specular, 0.55) * 0.5);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  [data-material^="frosted"],
+  [data-material^="liquid"],
+  [data-material="glass"] {
+    background: var(--m-grain), var(--m-bg);
+    -webkit-backdrop-filter: blur(var(--m-blur)) saturate(var(--m-saturate));
+    backdrop-filter: blur(var(--m-blur)) saturate(var(--m-saturate));
+  }
+
+  [data-material="glass"][data-glass="refract"] {
+    backdrop-filter: var(--glass-filter);
+  }
+}
+
+:root[data-refraction="on"] [data-material="liquid-regular"][data-refraction="auto"] {
+  backdrop-filter: url(#fenix-lens-regular) blur(2px) saturate(1.8);
+}
+
+:root[data-refraction="on"] [data-material="liquid-clear"][data-refraction="auto"] {
+  backdrop-filter: url(#fenix-lens-clear) blur(1px) saturate(1.3);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-material] {
+    --m-bg: var(--m-fallback-bg);
+    background: var(--m-fallback-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+:root[data-transparency="reduced"] [data-material] {
+  --m-bg: var(--m-fallback-bg);
+  background: var(--m-fallback-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-contrast: more) {
+  [data-material] {
+    --m-bg: var(--m-contrast-bg);
+    background: var(--m-contrast-bg);
+    border-color: currentColor;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-material] {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+}

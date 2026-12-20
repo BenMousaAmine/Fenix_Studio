@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@import "../styles/fenix/index.css";
+@import "../styles/fenix/liquid-glass.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}

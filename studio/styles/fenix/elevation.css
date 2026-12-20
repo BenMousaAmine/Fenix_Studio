@@ -1,0 +1,42 @@
+:root {
+  --fenix-shadow-color: 0.22 0.02 262;
+  --fenix-shadow-xs: 0 1px 2px oklch(var(--fenix-shadow-color) / 0.06);
+  --fenix-shadow-sm: 0 1px 2px oklch(var(--fenix-shadow-color) / 0.06), 0 2px 6px oklch(var(--fenix-shadow-color) / 0.06);
+  --fenix-shadow-md: 0 2px 4px oklch(var(--fenix-shadow-color) / 0.05), 0 6px 16px oklch(var(--fenix-shadow-color) / 0.08);
+  --fenix-shadow-lg: 0 4px 8px oklch(var(--fenix-shadow-color) / 0.05), 0 12px 28px oklch(var(--fenix-shadow-color) / 0.1), 0 24px 48px oklch(var(--fenix-shadow-color) / 0.06);
+  --fenix-shadow-xl: 0 8px 16px oklch(var(--fenix-shadow-color) / 0.06), 0 24px 56px oklch(var(--fenix-shadow-color) / 0.14), 0 48px 96px oklch(var(--fenix-shadow-color) / 0.08);
+  --fenix-shadow-inner: inset 0 1px 2px oklch(var(--fenix-shadow-color) / 0.1);
+  --fenix-glow: 0 0 0 1px oklch(0.715 0.15 262 / 0.35), 0 8px 32px oklch(0.58 0.23 262 / 0.3);
+
+  --fenix-opacity-disabled: 0.5;
+  --fenix-opacity-loading: 0.7;
+
+  --fenix-z-sticky: 100;
+  --fenix-z-dropdown: 200;
+  --fenix-z-overlay: 300;
+  --fenix-z-modal: 400;
+  --fenix-z-popover: 500;
+  --fenix-z-toast: 600;
+  --fenix-z-tooltip: 700;
+}
+
+.dark {
+  --fenix-shadow-color: 0 0 0;
+  --fenix-shadow-xs: 0 1px 2px oklch(0 0 0 / 0.4);
+  --fenix-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.04);
+  --fenix-shadow-md: 0 2px 4px oklch(0 0 0 / 0.4), 0 8px 24px oklch(0 0 0 / 0.45), inset 0 1px 0 oklch(1 0 0 / 0.05);
+  --fenix-shadow-lg: 0 4px 8px oklch(0 0 0 / 0.4), 0 16px 40px oklch(0 0 0 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.06);
+  --fenix-shadow-xl: 0 8px 16px oklch(0 0 0 / 0.45), 0 32px 72px oklch(0 0 0 / 0.6), inset 0 1px 0 oklch(1 0 0 / 0.07);
+  --fenix-shadow-inner: inset 0 1px 2px oklch(0 0 0 / 0.5);
+  --fenix-glow: 0 0 0 1px oklch(0.6 0.23 262 / 0.5), 0 8px 40px oklch(0.6 0.23 262 / 0.4);
+}
+
+@theme inline {
+  --shadow-xs: var(--fenix-shadow-xs);
+  --shadow-sm: var(--fenix-shadow-sm);
+  --shadow-md: var(--fenix-shadow-md);
+  --shadow-lg: var(--fenix-shadow-lg);
+  --shadow-xl: var(--fenix-shadow-xl);
+  --shadow-glow: var(--fenix-glow);
+  --inset-shadow-sm: var(--fenix-shadow-inner);
+}
