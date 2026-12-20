@@ -97,7 +97,7 @@ npm run fenix -- render examples/drone/build --output drone.mp4
 
 Prefer a window to a terminal? Studio is a local web app, in English, Italian and French.
 
-<img src="docs/media/studio.webp" alt="The Explore page of Studio, with animated previews of every scene" width="900">
+<img src="docs/media/studio.webp" alt="Studio editing a 3D video of a hammer drill: the director's work on the left, the video in the center, the choice behind each shot on the right, the timeline with real frames below" width="900">
 
 Describe the video and a small crew gets to work: a writer, a director, a 3D modeller, a director of photography and a
 critic who watches the result and sends it back if it is not good enough. You talk to them in chat, comment on a frame,
