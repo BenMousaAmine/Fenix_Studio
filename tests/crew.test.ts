@@ -9,8 +9,10 @@ import { sceneKinds } from "../kit/scenes/index.ts";
 import { launch, ownDesk, readEvents, sharedDesk } from "../studio/lib/crew/launch.ts";
 import { LOOK_NAMES as KIT_LOOKS } from "../kit/theme/looks/index.ts";
 import { parsePlan } from "../kit/plan/schema.ts";
+import { ideaOf, missingCast, readMarks, setAside } from "../studio/lib/crew/idea.ts";
+import { borrowed, ownShare, pastVideos, recall } from "../studio/lib/crew/originality.ts";
 import { chooseLook, forgetLook, LOOK_NAMES, planLook, readLook } from "../studio/lib/crew/looks.ts";
-import { CHAINS, decideLook, deskOf, judge, notesFile, readCrew, readJudgement, route, serve, turn, waves, work, type Crew, type Tally } from "../studio/lib/crew/pipeline.ts";
+import { CHAINS, decideLook, defects, deskOf, halt, judge, modelCast, notesFile, readCrew, readJudgement, route, serve, turn, waves, work, type Crew, type Tally } from "../studio/lib/crew/pipeline.ts";
 import { builtins, ROLES, takes, together, type Role, type RoleContext } from "../studio/lib/crew/roles.ts";
 
 const FAKE = fileURLToPath(new URL("./fixtures/fake-claude.mjs", import.meta.url));
@@ -314,4 +316,106 @@ test("the director is told the look and does not choose it, the writer gives onl
   assert.ok(ROLES.director.system(CONTEXT).includes("pick the preset that fits the subject"));
   assert.ok(!ROLES.writer.system(CONTEXT).includes("#RRGGBB"));
   assert.ok(takes(ROLES["art-director"], "colour", null) && takes(ROLES["art-director"], "typography", "fonts_many") && !takes(ROLES["art-director"], "typography", null));
+});
+
+const scenes = (uses: readonly string[], props: Readonly<Record<string, unknown>> = {}): object => ({ duration: uses.length, scenes: Object.fromEntries(uses.map((use, i) => [`s${i}`, { use, props }])), shots: uses.map((_, i) => ({ at: i, layout: "full", scene: `s${i}` })) });
+
+async function write(dir: string, files: Readonly<Record<string, unknown>>): Promise<void> {
+  for (const [name, content] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(dir, name)), { recursive: true });
+    await writeFile(path.join(dir, name), typeof content === "string" ? content : JSON.stringify(content));
+  }
+}
+
+test("the writer of a 3D video is asked for an idea, not for scenes, and knows what was already used", async () => {
+  const system = ROLES.writer.system({ ...CONTEXT, past: ['- "Dentro una torcia": una torcia si apre'] });
+  assert.ok(system.includes('"idea"') && system.includes('"cast"') && system.includes("una torcia si apre"));
+  assert.ok(!system.includes("fenix/<scene kind>") && !ROLES.writer.guides(CONTEXT).some((guide) => guide.includes("scenes")));
+  assert.ok(ROLES.writer.system({ ...CONTEXT, project: CONTEXT.project && { ...CONTEXT.project, kind: "footage" } }).includes("fenix/<scene kind>"));
+  assert.ok(!(await readFile(path.join(GUIDES_DIR, "writer-3d.md"), "utf8")).includes("fenix/"));
+  assert.ok(ROLES.director.system(CONTEXT).includes("Never put a ready scene"));
+});
+
+test("past videos are remembered by their idea, opening and ending, without the one being made", async (t) => {
+  const { dir } = await crew(t, [], []);
+  await write(dir, {
+    "one/project.json": {}, "one/scenario.json": { title: "Uno", idea: { image: "sedie che spariscono" }, beats: [{ see: "un cerchio di sedie" }, { see: "una sedia vuota" }] }, "one/plan.json": scenes(["title-3d", "object-3d", "headline"]),
+    "two/project.json": {}, "two/scenario.json": { title: "Due", pitch: "una campana", beats: [] },
+    "me/project.json": {}, "me/scenario.json": { title: "Io", pitch: "x" },
+    "empty/project.json": {},
+  });
+  const past = await pastVideos(dir, "me");
+  assert.deepEqual(past.map((item) => item.id).sort(), ["one", "two"]);
+  assert.ok(recall(past).some((line) => line.includes("sedie che spariscono") && line.includes("un cerchio di sedie") && line.includes("una sedia vuota")));
+});
+
+test("a video made of ready scenes, or built like another one, is sent back", () => {
+  const ready = JSON.parse(JSON.stringify(scenes(["title-3d", "object-3d", "exploded-3d", "headline"])));
+  assert.equal(ownShare(ready), 0);
+  const past = [{ id: "a", title: "Vecchio", idea: "", opening: "", ending: "", kinds: ["title-3d", "object-3d", "exploded-3d", "phone-3d"] }];
+  assert.equal(borrowed(ready, past).length, 2);
+  const own = JSON.parse(JSON.stringify(scenes(["stage-3d", "stage-3d"], { actors: { chair: { model: "models/chair" } } })));
+  assert.equal(ownShare(own), 1);
+  assert.deepEqual(borrowed(own, [{ ...past[0]!, kinds: ["stage-3d"] }]), []);
+  assert.equal(ownShare(JSON.parse(JSON.stringify(scenes(["stage-3d"], { actors: { a: { shape: "box" } } })))), 0);
+});
+
+test("the critic's word on the idea becomes a defect of the director", async (t) => {
+  const { dir } = await crew(t, [], []);
+  await write(dir, { "scenario.json": { idea: { image: "sedie musicali", rule: "una in meno" } }, "critique.json": { idea_seen: false, idea_why: "si vede un anello" }, "plan.json": scenes(["stage-3d"], { actors: { chair: { model: "models/chair" } } }) });
+  const found = await defects(dir, "", []);
+  assert.deepEqual(found.map((item) => [item.owner, item.area, item.level]), [["director", "originality", "block"]]);
+  assert.ok(found[0]!.text.includes("sedie musicali") && found[0]!.text.includes("un anello"));
+  assert.deepEqual(await defects(dir, ""), []);
+  assert.ok(takes(ROLES.director, "originality", null));
+});
+
+test("only the objects of the cast that are missing are modelled", async (t) => {
+  const team = await crew(t, [fake("modeller", ["models/"])], [["modeller"]]);
+  assert.equal(await missingCast(team.dir), null);
+  await write(team.dir, { "scenario.json": { idea: { image: "x" }, cast: [{ name: "chair" }, { name: "pawn" }] }, "models/chair/parts.json": {}, "models/orrery/parts.json": {} });
+  assert.deepEqual(await missingCast(team.dir), ["pawn"]);
+  await (await modelCast(team))?.done;
+  const [call] = await calls(team.dir);
+  assert.ok(call?.message.includes("pawn") && !call.message.includes("chair"));
+  await write(team.dir, { "models/pawn/parts.json": {} });
+  assert.equal(await modelCast(team), null);
+});
+
+test("a new idea puts the old edit aside once, and the same idea leaves it alone", async (t) => {
+  const { dir } = await crew(t, [], []);
+  await write(dir, { "scenario.json": { idea: { image: "planetario" } }, "plan.json": "{}", "decisions.json": "[]" });
+  assert.equal(await setAside(dir, new Date("2026-12-20T21:00:00Z")), true);
+  await assert.rejects(stat(path.join(dir, "plan.json")));
+  assert.ok((await stat(path.join(dir, "previous", "2026-12-20T21-00-00", "plan.json"))).isFile());
+  await write(dir, { "plan.json": "{}" });
+  assert.equal(await setAside(dir, new Date()), false);
+  assert.equal((await readMarks(dir)).made, "planetario");
+  await write(dir, { "scenario.json": { idea: { image: "sedie" } } });
+  assert.equal(await ideaOf(dir), "sedie");
+  assert.equal(await setAside(dir, new Date("2026-12-21T09:00:00Z")), true);
+});
+
+test("when the idea changes the departments at work stop, the writer goes on", async (t) => {
+  const team = await crew(t, [fake("director", ["a"]), fake("writer", ["b"])], [["writer"], ["director"]]);
+  const running = await Promise.all(["director", "writer"].map((id) => turn(team, id, { message: JSON.stringify({ wait: `go-${id}` }) })));
+  assert.deepEqual(await halt(team, ["writer"]), ["director"]);
+  assert.equal((await running[0]!.done).ok, false);
+  await writeFile(path.join(team.dir, "go-writer"), "");
+  assert.equal((await running[1]!.done).ok, true);
+  assert.deepEqual(await halt(team, []), []);
+});
+
+test("the look is chosen again for a new idea, unless the person chose it", async (t) => {
+  const team = await crew(t, [fake("art-director", ["crew/look.json"])], [["art-director"]]);
+  await write(team.dir, { "scenario.json": { beats: [{}], idea: { image: "planetario" } }, "crew/look.json": { preset: "technical" } });
+  await (await decideLook(team))?.done;
+  assert.equal((await calls(team.dir)).length, 1);
+  assert.equal(await decideLook(team), null);
+  await write(team.dir, { "scenario.json": { beats: [{}], idea: { image: "sedie" } } });
+  await (await decideLook(team))?.done;
+  assert.equal((await calls(team.dir)).length, 2);
+  await chooseLook(team.dir, { preset: "warm" });
+  await write(team.dir, { "scenario.json": { beats: [{}], idea: { image: "campana" } } });
+  assert.equal(await decideLook(team), null);
 });

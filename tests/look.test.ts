@@ -6,6 +6,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { FENIX_BLOCKS } from "../kit/catalog/fenix.ts";
 import { fontFamilies } from "../kit/measure.ts";
 import { parsePlan } from "../kit/plan/schema.ts";
+import { sceneKinds } from "../kit/scenes/index.ts";
+import { resolvePlan } from "../kit/plan/resolve.ts";
 import { identityFindings } from "../kit/review.ts";
 import { chipLines } from "../kit/scenes/assembly-3d.ts";
 import { animator, fitFont, fitLines, textWidth } from "../kit/scenes/kit.ts";
@@ -164,6 +166,8 @@ test("the specimen shows every scene of the catalog once, with the captions of t
   assert.equal(parsed.shots.length, FENIX_BLOCKS.length);
   assert.deepEqual(frames.map((frame) => frame.label), FENIX_BLOCKS.map((block) => block.kind));
   assert.deepEqual([...new Set(captions.map((caption) => caption.tone))].sort(), ["concept", "loss", "payoff", "plain"]);
+  const resolved = resolvePlan(parsed, { words: [], mediaDuration: parsed.duration ?? 0, sceneTypes: sceneKinds, sounds: new Set(), tracks: new Set() });
+  assert.equal(resolved.scenes.length, FENIX_BLOCKS.length);
 });
 
 test("a label of a 3D part wider than the safe area goes on two balanced lines", () => {
