@@ -3,6 +3,11 @@
 A model is a build123d script, `models/<name>.py`, that the kit turns into a folder `models/<name>/` with the
 geometry (`model.glb`), the list of parts (`parts.json`) and the baked textures. Millimetres, z up.
 
+`scenario.json` has a `cast`: one model for each object in it, with the same name (`chair` is `models/chair.py`). An object that
+is seen close and for long deserves detail; one that is seen small or in many copies needs a clear silhouette and 3 to 12 parts.
+Objects of one cast belong to one world: the same hand, the same kind of edges and materials. What moves by itself (a lid, a
+wheel, a clapper) is its own group. Front is towards -y.
+
 ## The script
 
 ```python
@@ -25,9 +30,26 @@ def parts(params):
 
 - `name`: what the part is, lowercase with underscores (`motor_fl`, `lens`). `group`: parts that move together share
   one (`motor_fl` for its bell, base and screws). The director labels and explodes groups.
-- 10 to 40 parts. A part the video names must be its own part or group.
+- 10 to 40 parts for a product, fewer for a simple object. A part the video names must be its own part or group.
 - Real size and proportions: look them up in the references or in what you know, and write them as numbers at the
   top of the script.
+
+## Figures that act
+
+A figure (a mannequin, a pawn with arms, a robot, an animal of wood) has joints and poses, at the top of the script:
+
+```python
+JOINTS = {"forearm_l": {"parent": "arm_l", "at": (-160, 0, 1180)}, "arm_l": {"parent": "chest", "at": (-150, 0, 1380)}}
+POSES = {"sit": {"turns": {"thigh_l": (-90, 0, 0), "shin_l": (90, 0, 0)}, "lift": -420}, "step_a": {...}, "step_b": {...}}
+```
+
+- A joint hangs a group from another at a point in millimetres: the limb turns around it and carries what hangs from it.
+- A pose turns groups by degrees around x, y, z of the script, and moves the whole figure
+  down or up by `lift` millimetres. Give the ones the scenario needs (`sit`, `reach`, `look_up`, `fall`...) and `step_a` and
+  `step_b` when it walks: two opposite steps. The figure faces -y: a negative turn around x swings a hanging limb forward
+  (a thigh -90 to sit), a positive one backward (the shin +90 under the seat); around z it opens sideways, around y it turns.
+- Each limb is its own group; the parts at a joint touch without passing through each other.
+- `fenix look` shows the poses too: check that knees and elbows bend the right way and that a seated figure sits on its seat.
 
 ## Materials
 

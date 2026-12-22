@@ -17,3 +17,4 @@ Generated from kit/catalog/fenix.ts by `fenix guides`. Do not edit: change the c
 - `fenix/phone-3d` (split or full): A 3D phone whose screen fills with notifications on the spoken words.
 - `fenix/exploded-3d` (full): Isometric 3D layers split apart with a label beside each one, then light up one by one: lists, steps, systems.
 - `fenix/assembly-3d` (full): A real product model in a studio: the parts fly in one by one, it explodes into a technical view with callouts, then closes again.
+- `fenix/stage-3d` (full): Objects made for one video act out its idea: they fall, vanish, tip over, climb, light up, filmed by a camera that cuts, pushes and follows.

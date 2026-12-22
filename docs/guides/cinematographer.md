@@ -23,6 +23,10 @@ In a 3D scene of `plan.json`, two things only:
   `steps` and by `parts.json`), `top` (from above), `low` (from near the floor), `profile` (side view, flat).
 - `move`: `cut` (still camera, the default), `dolly` (moves in), `orbit` (a short arc), `rise` (comes up), `hold`.
 - `fill` (0.4-1, optional): how much of the picture area a `part` shot uses; leave it out.
+- `stage-3d` is different: its `shots` are inside the scene with their own times, written by the director, and described in
+  `stage-3d.md`. There change only `from`, `fill`, `move` and `travel`, and add a shot where the view lasts more than 3 s with
+  nothing happening. Never move a shot that shows something appear, fall or vanish, and keep a still or empty frame that the
+  scenario asks for.
 - `object-3d` and `phone-3d` take `wide` and `part` (close on the object or the screen); `exploded-3d` takes `wide`
   and `part` with `"layer": n`.
 

@@ -51,6 +51,8 @@ Give every defect to the one department that must change it:
  "first_look": ["a defect you see on the sheet", "..."],
  "brief_match": true,
  "match_why": "one sentence comparing your blind sentence with the brief",
+ "idea_seen": true,
+ "idea_why": "one sentence: what of the idea is seen, or what is seen instead",
  "scores": { "composition": 0, "typography": 0, "motion": 0, "subject": 0, "story": 0 },
  "defects": [
   { "owner": "cinematographer", "area": "composition", "at": 4.6, "level": "block", "see": "what is seen", "change": "what to change" }
@@ -61,6 +63,8 @@ Give every defect to the one department that must change it:
 
 - Step one, from the sheet alone: `blind` and `first_look` (3 to 6 defects, the most visible first). Leave the rest out.
 - Step two, when you are given the brief and the measures: keep `blind` and `first_look` as they are and add the rest.
+- `idea_seen`: `scenario.json` may have an `idea`. It is true only when the frames show that image and its rule, with the words
+  covered. Objects that merely go with the words (a sphere for "how long?", plain layers for "Darwin") do not count: false.
 - `scores` go from 0 to 100; 100 means a studio would publish it as it is. `subject` is the 3D model or the footage.
 - `area` is one of `composition`, `typography`, `motion`, `subject`, `colour`, `sound`, `story`. `at` is the second of
   the frame where the defect is seen. `level` is `block` when the video should not go out like this, `warn` otherwise.
