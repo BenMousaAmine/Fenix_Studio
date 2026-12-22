@@ -2,8 +2,10 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { launch, ownDesk, sharedDesk, type Desk, type Outcome, type Running } from "./launch.ts";
+import { ideaLine, ideaOf, mark, missingCast, readMarks } from "./idea.ts";
+import { launch, ownDesk, sharedDesk, stop, type Desk, type Outcome, type Running } from "./launch.ts";
 import { readLook } from "./looks.ts";
+import { borrowed, readPlan, type Past } from "./originality.ts";
 import { builtins, takes, together, type Registry, type Role, type RoleContext } from "./roles.ts";
 
 const ROUNDS = 2;
@@ -24,6 +26,7 @@ export interface Crew {
   readonly chain: Chain;
   readonly context: RoleContext;
   readonly inspect?: () => Promise<string | null>;
+  readonly past?: readonly Past[];
 }
 
 export interface Ask {
@@ -236,6 +239,8 @@ const Critique = z.object({
   first_look: z.array(z.string()).catch([]),
   brief_match: z.boolean().catch(true),
   match_why: z.string().catch(""),
+  idea_seen: z.boolean().catch(true),
+  idea_why: z.string().catch(""),
   scores: z.record(z.string(), z.number()).catch({}),
   defects: z
     .array(z.object({ owner: z.string(), area: z.string().catch("story"), at: z.number().nullable().catch(null), level: z.enum(["block", "warn"]).catch("warn"), see: z.string(), change: z.string().catch("") }))
@@ -282,16 +287,20 @@ export async function readJudgement(dir: string): Promise<Judgement | null> {
   );
 }
 
-export async function defects(dir: string, brief: string): Promise<Defect[]> {
+export async function defects(dir: string, brief: string, past: readonly Past[] | null = null): Promise<Defect[]> {
   const measured = await readFile(path.join(dir, "review.json"), "utf8").then(
     (text) => Measured.parse(JSON.parse(text)).issues,
     () => [],
   );
   const critique = await readCritique(dir);
+  const plan = past ? await readPlan(dir) : null;
+  const idea = past ? await ideaLine(dir) : null;
   const moment = (at: number | null | undefined): string => (at === null || at === undefined ? "" : `at ${at} s: `);
   return [
     ...measured.map((issue): Defect => ({ owner: issue.owner, area: issue.area, code: issue.code, level: issue.level, text: `${moment(issue.at)}${issue.code.replaceAll("_", " ")}: measured ${issue.value}, the standard is ${issue.target}` })),
     ...(critique && !critique.brief_match ? [{ owner: "director", area: "story", code: null, level: "block" as const, text: `seen without the brief, the video seems to explain: "${critique.blind}". The brief asks: "${brief}". ${critique.match_why}` }] : []),
+    ...(critique && idea && !critique.idea_seen ? [{ owner: "director", area: "originality", code: null, level: "block" as const, text: `the idea of the scenario is not seen. It is: "${idea}" ${critique.idea_why} Change: stage that image with stage-3d and the objects of the cast, and ask the modeller for those that are missing.` }] : []),
+    ...(plan && past ? borrowed(plan, past).map((text): Defect => ({ owner: "director", area: "originality", code: null, level: "block", text })) : []),
     ...(critique?.defects ?? []).map((defect): Defect => ({ owner: defect.owner, area: defect.area, code: null, level: defect.level, text: `${moment(defect.at)}${defect.see}${defect.change ? ` Change: ${defect.change}` : ""}` })),
   ];
 }
@@ -311,9 +320,24 @@ const blindAsk = (sheet: string): string =>
   `Step one. Open ${sheet}: frames of the video in order, each with its time. Do not open any other file of the project. Write critique.json with "blind" and "first_look" as the guide says, then reply with your blind sentence.`;
 
 const fullAsk = (brief: string): string =>
-  `Step two. The brief of the video was: "${brief}". Now read scenario.json if it exists, measure.json and review.json, look closer where you need to, and complete critique.json: brief_match, match_why, scores, defects, summary. Keep blind and first_look as they are.`;
+  `Step two. The brief of the video was: "${brief}". Now read scenario.json if it exists, measure.json and review.json, look closer where you need to, and complete critique.json: brief_match, match_why, idea_seen, idea_why, scores, defects, summary. Keep blind and first_look as they are.`;
 
 export const modelAsk = "The scenario is confirmed. Build the 3D model of its subject, as your guide says: everything the beats show must be in it, with the parts they name.";
+
+export async function modelCast(crew: Crew): Promise<Running | null> {
+  const missing = await missingCast(crew.dir);
+  if (missing === null || missing.length === 0) return null;
+  return turn(crew, "modeller", {
+    message: `The scenario is confirmed. Build the objects of its cast that are not there yet, one model each, with exactly these names: ${missing.join(", ")}. "cast" in scenario.json says what each one is and which parts move by themselves; "beats" say how they are seen. Other folders in models/ belong to an earlier idea: leave them.`,
+    fresh: true,
+  });
+}
+
+export async function halt(crew: Crew, keep: readonly string[]): Promise<string[]> {
+  const ids = Object.keys(crew.roles).filter((id) => !keep.includes(id));
+  const stopped = await Promise.all(ids.map(async (id) => ((await stop(deskOf(crew.dir, id)).catch(() => false)) ? [id] : [])));
+  return stopped.flat();
+}
 
 export const lookAsk = "The story is ready. Choose the look of this video, as your guide says.";
 
@@ -328,7 +352,11 @@ export async function undecided(dir: string): Promise<boolean> {
 }
 
 export async function decideLook(crew: Crew): Promise<Running | null> {
-  return (await undecided(crew.dir)) ? turn(crew, "art-director", { message: lookAsk, fresh: true }) : null;
+  const idea = await ideaOf(crew.dir);
+  const stale = idea !== null && (await told(crew.dir)) && (await readLook(crew.dir)).by === "art-director" && (await readMarks(crew.dir)).look !== idea;
+  if (!stale && !(await undecided(crew.dir))) return null;
+  if (idea) await mark(crew.dir, { look: idea });
+  return turn(crew, "art-director", { message: lookAsk, fresh: true });
 }
 
 export const gradeAsk = "The footage is prepared and the look is chosen. Judge its colour and touch it only where needed, as your guide says.";
@@ -352,7 +380,7 @@ export async function judge(crew: Crew, brief: string, rounds = ROUNDS): Promise
     if (!(await first.done).ok) return null;
     const second = await turn(crew, "critic", { message: fullAsk(brief) });
     if (!(await second.done).ok) return null;
-    const { send, waiting } = route(crew, await defects(crew.dir, brief));
+    const { send, waiting } = route(crew, await defects(crew.dir, brief, crew.past ?? null));
     const judgement: Judgement = {
       rounds: round,
       sent,
@@ -363,7 +391,7 @@ export async function judge(crew: Crew, brief: string, rounds = ROUNDS): Promise
     await writeFile(judgementFile(crew.dir), `${JSON.stringify(judgement, null, 1)}\n`);
     if (send.size === 0 || round >= rounds) return judgement;
     for (const [owner, mine] of send) {
-      const fixing = await turn(crew, owner, { message: fixAsk(mine), fresh: await long(crew, owner) });
+      const fixing = await work(crew, owner, { message: fixAsk(mine), fresh: await long(crew, owner) });
       if (!(await fixing.done).ok) return judgement;
       sent.push({ owner, round: round + 1, defects: mine.map((defect) => defect.text) });
     }

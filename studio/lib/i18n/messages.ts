@@ -244,7 +244,6 @@ const en = {
     update: "The scenario is confirmed: update the video to follow it.",
   },
   montage: {
-    autopilot3d: "Create this 3D video from the brief.",
     director: "Director",
     autopilot: "Create the edit of this video.",
     working: "The director is working…",
@@ -255,7 +254,7 @@ const en = {
     seen: "What the director saw",
     crew: {
       title: "Crew",
-      roles: { writer: "Screenwriter", "art-director": "Art director", colorist: "Colorist", modeller: "Modeller", director: "Director", cinematographer: "Director of photography", critic: "Critic", analyst: "Style analyst", builder: "Scene builder" },
+      roles: { writer: "Screenwriter", "art-director": "Art director", colorist: "Colorist", modeller: "Modeller", director: "Director", cinematographer: "Director of photography", critic: "Critic", analyst: "Style analyst", builder: "Scene builder", "scene-builder": "Set designer" },
       status: { idle: "Waiting", running: "Working", done: "Done", failed: "Stopped" },
       cost: "{tokens} tokens · {time}",
       total: "Whole video: {tokens} tokens · {time}",
@@ -690,7 +689,6 @@ const it: Messages = {
     update: "Lo scenario è confermato: aggiorna il video perché lo segua.",
   },
   montage: {
-    autopilot3d: "Crea questo video 3D partendo dal brief.",
     director: "Regista",
     autopilot: "Crea il montaggio di questo video.",
     working: "Il regista sta lavorando…",
@@ -701,7 +699,7 @@ const it: Messages = {
     seen: "Quello che ha visto il regista",
     crew: {
       title: "Troupe",
-      roles: { writer: "Sceneggiatore", "art-director": "Direttore artistico", colorist: "Colorista", modeller: "Modellista", director: "Regista", cinematographer: "Direttore della fotografia", critic: "Critico", analyst: "Analista di stile", builder: "Costruttore di scene" },
+      roles: { writer: "Sceneggiatore", "art-director": "Direttore artistico", colorist: "Colorista", modeller: "Modellista", director: "Regista", cinematographer: "Direttore della fotografia", critic: "Critico", analyst: "Analista di stile", builder: "Costruttore di scene", "scene-builder": "Scenografo" },
       status: { idle: "In attesa", running: "Al lavoro", done: "Finito", failed: "Interrotto" },
       cost: "{tokens} token · {time}",
       total: "Tutto il video: {tokens} token · {time}",
@@ -1134,7 +1132,6 @@ const fr: Messages = {
     update: "Le scénario est confirmé : mets la vidéo à jour pour qu'elle le suive.",
   },
   montage: {
-    autopilot3d: "Crée cette vidéo 3D à partir du brief.",
     director: "Réalisateur",
     autopilot: "Crée le montage de cette vidéo.",
     working: "Le réalisateur travaille…",
@@ -1145,7 +1142,7 @@ const fr: Messages = {
     seen: "Ce que le réalisateur a vu",
     crew: {
       title: "Équipe",
-      roles: { writer: "Scénariste", "art-director": "Directeur artistique", colorist: "Étalonneur", modeller: "Modeleur", director: "Réalisateur", cinematographer: "Directeur de la photographie", critic: "Critique", analyst: "Analyste de style", builder: "Constructeur de scènes" },
+      roles: { writer: "Scénariste", "art-director": "Directeur artistique", colorist: "Étalonneur", modeller: "Modeleur", director: "Réalisateur", cinematographer: "Directeur de la photographie", critic: "Critique", analyst: "Analyste de style", builder: "Constructeur de scènes", "scene-builder": "Scénographe" },
       status: { idle: "En attente", running: "Au travail", done: "Terminé", failed: "Interrompu" },
       cost: "{tokens} tokens · {time}",
       total: "Toute la vidéo : {tokens} tokens · {time}",

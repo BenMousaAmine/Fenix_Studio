@@ -253,7 +253,9 @@ export function Scenario({ state, blocks, onChanged, onProduce }: { state: Proje
   };
 
   const skip = async (): Promise<void> => {
-    if (await post(`/api/projects/${project.id}/agent`, { message: project.kind === "3d" ? t.montage.autopilot3d : t.montage.autopilot, locale })) onProduce();
+    if (project.kind === "3d") {
+      if (await post(`/api/projects/${project.id}/scenario`, { action: "alone", locale })) onChanged();
+    } else if (await post(`/api/projects/${project.id}/agent`, { message: t.montage.autopilot, locale })) onProduce();
   };
 
   const onKey = (event: KeyboardEvent<HTMLTextAreaElement>): void => {

@@ -6,11 +6,13 @@ import { promisify } from "node:util";
 import { z } from "zod";
 import { readEvents as deskEvents, sharedDesk, working, type Desk } from "./crew/launch.ts";
 import { readLook } from "./crew/looks.ts";
-import { CHAINS, decideLook, deskOf, gradeAsk, judge, modelAsk, notesFile, readCrew, shootAsk, start, turn, undecided, work, type Crew } from "./crew/pipeline.ts";
+import { ideaOf, missingCast, setAside } from "./crew/idea.ts";
+import { pastVideos, recall as recallPast } from "./crew/originality.ts";
+import { CHAINS, decideLook, deskOf, gradeAsk, halt, judge, modelAsk, modelCast, notesFile, readCrew, shootAsk, start, turn, work, type Crew } from "./crew/pipeline.ts";
 import { ROLES, type RoleContext, type RoleId } from "./crew/roles.ts";
 import type { Locale } from "./i18n/messages";
 import { readJob } from "./jobs";
-import { KIT_CLI, projectDir, ROOT } from "./paths";
+import { KIT_CLI, projectDir, PROJECTS, ROOT } from "./paths";
 import { makePoster } from "./preview";
 import type { AgentEvent, CrewInfo, ProjectInfo } from "./types";
 
@@ -81,9 +83,10 @@ async function inspect(dir: string, review: boolean): Promise<string | null> {
   }
 }
 
-function crewOf(project: ProjectInfo, locale: Locale, scenario: boolean, narrated: boolean, review = true, look: RoleContext["look"] = null): Crew {
+async function crewOf(project: ProjectInfo, locale: Locale, scenario: boolean, narrated: boolean, review = true, look: RoleContext["look"] = null): Promise<Crew> {
   const dir = projectDir(project.id);
-  return { root: ROOT, dir, roles: ROLES, chain: CHAINS[project.kind], context: { locale, project, scenario, narrated, look }, inspect: () => inspect(dir, review) };
+  const past = project.kind === "3d" ? await pastVideos(PROJECTS, project.id) : null;
+  return { root: ROOT, dir, roles: ROLES, chain: CHAINS[project.kind], context: { locale, project, scenario, narrated, look, ...(past ? { past: recallPast(past) } : {}) }, inspect: () => inspect(dir, review), ...(past ? { past } : {}) };
 }
 
 const briefOf = (project: ProjectInfo): string => [project.title, project.brief].filter(Boolean).join(". ");
@@ -94,7 +97,7 @@ export function judged(id: string): boolean {
 }
 
 export async function askCritic(project: ProjectInfo, locale: Locale): Promise<void> {
-  await judge(crewOf(project, locale, false, false, false), briefOf(project), 0);
+  await judge(await crewOf(project, locale, false, false, false), briefOf(project), 0);
 }
 
 async function recall(desk: Desk): Promise<string | null> {
@@ -128,17 +131,23 @@ export async function askDirector(project: ProjectInfo, message: string, locale:
   const before = fresh ? null : await recall(desk);
   const produce = own(dir, desk) && (fresh || !(await exists(path.join(dir, "build", "index.html"))));
   const look = fresh || !(await exists(path.join(dir, "plan.json"))) ? await lookFor(dir) : null;
-  const crew = crewOf(project, locale, scenario, narrated, true, look);
-  const modelled = (await readdir(path.join(dir, "models"), { withFileTypes: true }).catch(() => [])).some((entry) => entry.isDirectory());
+  const crew = await crewOf(project, locale, scenario, narrated, true, look);
+  if (prepare && fresh && scenario) {
+    await halt(crew, ["writer", "art-director"]);
+    await setAside(dir, new Date());
+  }
+  const missing = project.kind === "3d" ? await missingCast(dir) : null;
+  const modelled = missing ? missing.length === 0 :  (await readdir(path.join(dir, "models"), { withFileTypes: true }).catch(() => [])).some((entry) => entry.isDirectory());
   if (prepare && produce && fresh && scenario) {
     const before = [
-      ...((await undecided(dir)) ? [await decideLook(crew)] : []),
-      ...(project.kind === "3d" && !modelled ? [await turn(crew, "modeller", { message: modelAsk, fresh: true })] : []),
+      await decideLook(crew),
+      ...(project.kind === "3d" && !modelled ? [(await modelCast(crew)) ?? (await turn(crew, "modeller", { message: modelAsk, fresh: true }))] : []),
     ];
     const colour = project.kind === "footage" && (await exists(path.join(dir, "grade.json"))) && !(await exists(notesFile(dir, "colorist")));
-    if (before.length > 0 || colour) {
+    if (before.some((running) => running !== null) || colour) {
       void Promise.all(before.map((running) => running?.done))
         .then(async () => (colour ? (await turn(crew, "colorist", { message: gradeAsk, fresh: true })).done : null))
+        .then(async () => (await modelCast(crew))?.done)
         .then(() => askDirector(project, message, locale, fresh, false))
         .catch(() => undefined);
       return;
@@ -157,10 +166,17 @@ export async function askDirector(project: ProjectInfo, message: string, locale:
     .catch(() => undefined);
 }
 
-export async function askWriter(project: ProjectInfo, message: string, images: readonly string[], locale: Locale): Promise<void> {
-  const crew = crewOf(project, locale, false, false);
+export async function askWriter(project: ProjectInfo, message: string, images: readonly string[], locale: Locale): Promise<{ readonly done: Promise<boolean> }> {
+  const crew = await crewOf(project, locale, false, false);
   const writing = await work(crew, "writer", { message, images });
-  void writing.done.then((outcome) => (outcome.ok ? decideLook(crew) : null)).catch(() => undefined);
+  const done = writing.done.then(async (outcome) => {
+    if (!outcome.ok) return false;
+    const [told, made] = await Promise.all([ideaOf(crew.dir), ideaOf(crew.dir, "scenario/confirmed.json")]);
+    if (told && made && told !== made) await halt(crew, ["writer", "art-director"]);
+    await (await decideLook(crew))?.done;
+    return true;
+  });
+  return { done: done.catch(() => false) };
 }
 
 const alone = (locale: Locale): RoleContext => ({ locale, project: null, scenario: false, narrated: false });

@@ -111,6 +111,15 @@ export async function working(desk: Desk): Promise<boolean> {
   );
 }
 
+export async function stop(desk: Desk): Promise<boolean> {
+  if (!(await working(desk))) return false;
+  const { pid, kind } = z.object({ pid: z.number(), kind: z.string() }).parse(JSON.parse(await readFile(desk.job, "utf8")));
+  if (kind !== "agent") return false;
+  process.kill(pid, "SIGTERM");
+  for (let wait = 0; wait < 40 && alive(pid); wait++) await new Promise((resolve) => setTimeout(resolve, 100));
+  return true;
+}
+
 export async function readEvents(desk: Desk): Promise<CrewEvent[]> {
   const raw = await readFile(desk.events, "utf8").catch(() => "");
   return raw
