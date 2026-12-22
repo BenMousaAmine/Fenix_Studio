@@ -17,6 +17,7 @@ export interface SceneType {
   readonly slots: readonly Slot[];
   readonly props: z.ZodType;
   readonly cues: Readonly<Record<string, CueSpec>>;
+  readonly timed?: readonly string[];
   check?(props: unknown, cueCounts: Readonly<Record<string, number>>): readonly string[];
 }
 
@@ -291,6 +292,22 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
         issues.push({ path: `${path}.cues`, message: `missing cue "${name}"` });
       }
     }
+    const timed = (data: unknown): unknown => {
+      const placed: Record<string, unknown> = { ...(data as Record<string, unknown>) };
+      for (const name of type.timed ?? []) {
+        const list = (placed[name] ?? []) as readonly (Record<string, unknown> & { readonly at: TimeRef; readonly until?: TimeRef })[];
+        const frames = list.map((item, k) => {
+          const frame = time(item.at, `${path}.props.${name}[${k}].at`);
+          if (frame !== null && shotsOk && (frame < use.start || frame >= use.end)) issues.push({ path: `${path}.props.${name}[${k}].at`, message: `${seconds(frame)} s is outside the scene's screen time (${seconds(use.start)}-${seconds(use.end)} s)` });
+          return frame ?? use.start;
+        });
+        const local = (frame: number): number => Math.max(0, Math.round(((frame - use.start) / fps) * 1e4) / 1e4);
+        placed[name] = list.map((item, k) => ({ ...item, at: local(frames[k]!), ...(item.until === undefined ? {} : { until: local(time(item.until, `${path}.props.${name}[${k}].until`) ?? use.end) }) }));
+        cues[name] = frames;
+      }
+      return placed;
+    };
+    const settled = props.success ? (type.timed ? timed(props.data) : props.data) : scene.props;
     if (props.success && type.check) {
       const counts = Object.fromEntries(Object.entries(cues).map(([name, frames]) => [name, frames.length]));
       for (const message of type.check(props.data, counts)) issues.push({ path, message });
@@ -300,7 +317,7 @@ export function resolvePlan(plan: Plan, ctx: ResolveContext): ResolvedPlan {
       id,
       type: type.name,
       slot,
-      props: props.success ? props.data : scene.props,
+      props: settled,
       cues,
       start: use.start,
       end: use.end,

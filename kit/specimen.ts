@@ -9,6 +9,7 @@ import { PREVIEWS_DIR } from "./catalog/index.ts";
 import { hyperframes } from "./hyperframes.ts";
 import { sheet } from "./look.ts";
 import type { ResolvedCaption } from "./plan/resolve.ts";
+import { sceneKinds } from "./scenes/index.ts";
 import type { Look } from "./theme/look.ts";
 import type { LookName } from "./theme/looks/index.ts";
 
@@ -44,7 +45,8 @@ export function specimenPlan(look: Look): Specimen {
     frames.push({ time: round(start + length * SHOWN), label: block.kind });
     if (block.layout === "split") captions.push({ ...CAPTIONS[captions.length % CAPTIONS.length]!, start: Math.round(start * FPS), end: Math.round((start + length) * FPS) });
     at = round(start + length);
-    return [block.kind, { use: block.kind, props: block.props, cues: Object.fromEntries(Object.entries(block.cues).map(([name, value]) => [name, typeof value === "number" ? cue(value) : value.map(cue)])) }];
+    const timed = Object.fromEntries((sceneKinds.get(block.kind)?.timed ?? []).map((name) => [name, ((block.props[name] ?? []) as readonly Readonly<Record<string, unknown>>[]).map((item) => ({ ...item, ...(typeof item["at"] === "number" ? { at: cue(item["at"]) } : {}), ...(typeof item["until"] === "number" ? { until: cue(item["until"]) } : {}) }))]));
+    return [block.kind, { use: block.kind, props: { ...block.props, ...timed }, cues: Object.fromEntries(Object.entries(block.cues).map(([name, value]) => [name, typeof value === "number" ? cue(value) : value.map(cue)])) }];
   };
   const scenes = Object.fromEntries(FENIX_BLOCKS.map(place));
   return { plan: { version: 1, title: `Look ${look.preset ?? "house"}`, fps: FPS, duration: at, hold: 0, look, scenes, shots }, captions, frames };

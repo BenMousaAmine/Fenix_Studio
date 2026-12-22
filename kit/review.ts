@@ -70,7 +70,7 @@ export function judge(measure: Measure, findings: readonly Finding[]): Found[] {
     const mine = full.filter((shot) => framed(shot) === owner);
     const empty = worst(mine.map((shot) => { const level = above(shot.composition?.empty ?? 0, rules.composition.emptyBand); return level ? { level, value: shot.composition?.empty ?? 0, at: shot.start } : null; }), true);
     if (empty) issues.push({ area: "composition", code: "empty_band", value: percent(empty.value), target: `≤ ${percent(rules.composition.emptyBand)}%`, owner, level: empty.level, at: empty.at, count: empty.count });
-    const small = worst(mine.map((shot) => { const tall = below(shot.composition?.height ?? 1, rules.composition.subjectHeight); const wide = below(shot.composition?.width ?? 1, rules.composition.subjectWidth); return tall && wide ? { level: tall === "block" && wide === "block" ? "block" : "warn", value: shot.composition?.height ?? 0, at: shot.start } : null; }), false);
+    const small = worst(mine.map((shot) => { const tall = below(shot.composition?.height ?? 1, rules.composition.subjectHeight); const wide = below(shot.composition?.width ?? 1, rules.composition.subjectWidth); return tall && wide ? { level: tall === "block" && wide === "block" && !staged(shot.kind) ? "block" : "warn", value: shot.composition?.height ?? 0, at: shot.start } : null; }), false);
     if (small) issues.push({ area: "composition", code: "subject_small", value: percent(small.value), target: `≥ ${percent(rules.composition.subjectHeight)}%`, owner, level: small.level, at: small.at, count: small.count });
     const off = worst(mine.filter((shot) => !shot.surround).map((shot) => { const level = above(shot.composition?.offset ?? 0, rules.composition.offset); return level ? { level, value: shot.composition?.offset ?? 0, at: shot.start } : null; }), true);
     if (off) issues.push({ area: "composition", code: "off_centre", value: percent(off.value), target: `≤ ${percent(rules.composition.offset)}%`, owner, level: off.level, at: off.at, count: off.count });
@@ -103,6 +103,7 @@ export function judge(measure: Measure, findings: readonly Finding[]): Found[] {
 
 
 const STILL = 4.5;
+const staged = (kind: string | null): boolean => kind === "stage-3d" || (kind?.startsWith("./") ?? false);
 const OF_THE_TAKE: ReadonlySet<string> = new Set(["face_big", "eyes_off"]);
 
 const clamp = (value: number): number => Math.max(0, Math.min(100, Math.round(value)));
@@ -145,7 +146,7 @@ export function standardFindings(measure: Measure): CheckFinding[] {
     if (!tall || !wide) continue;
     found.push({
       section: "standards",
-      severity: tall === "block" && wide === "block" ? "error" : "warning",
+      severity: tall === "block" && wide === "block" && !staged(shot.kind) ? "error" : "warning",
       code: "subject_small",
       message: `the subject fills ${percent(shot.composition.height)}% of the height and ${percent(shot.composition.width)}% of the width of the safe area; it needs ${percent(rules.composition.subjectHeight)}% of the height or ${percent(rules.composition.subjectWidth)}% of the width`,
       times: [shot.start],

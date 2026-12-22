@@ -293,4 +293,37 @@ export const FENIX_BLOCKS: readonly FenixBlock[] = [
     },
     cues: { steps: [0.4, 0.9, 1.4, 1.9, 2.4], explode: 3.2, assemble: 5.8, camera: [1.9, 3, 6.4] },
   },
+  {
+    kind: "stage-3d",
+    layout: "full",
+    guide: "(full): objects made for the video act on a stage: they fall, vanish, move, climb on each other, tip over, spin, swing, light up, one by one or in crowds, with camera shots and words inside the scene. It can hold a whole video. Props: `actors`, `moves`, `shots`, `words`, `floor`, `light`, `sun`, all described in `stage-3d.md`: read it before using it. No cues: every move, shot and word has its own `at`.",
+    title: { en: "3D stage", it: "Palco 3D", fr: "Scène 3D" },
+    description: {
+      en: "Objects made for one video act out its idea: they fall, vanish, tip over, climb, light up, filmed by a camera that cuts, pushes and follows.",
+      it: "Oggetti fatti per un solo video ne recitano l'idea: cadono, spariscono, si rovesciano, salgono, si accendono, ripresi da una camera che stacca, avanza e segue.",
+      fr: "Des objets faits pour une seule vidéo jouent son idée : ils tombent, disparaissent, basculent, grimpent, s'allument, filmés par une caméra qui coupe, avance et suit.",
+    },
+    tags: ["3d", "story", "objects", "animation", "metaphor"],
+    duration: 6,
+    props: {
+      actors: {
+        tile: { shape: "box", size: [0.5, 1, 0.14], material: "satin:surface", copies: { count: 7, as: "row", gap: 0.52 }, turn: 90 },
+        ball: { shape: "sphere", size: 0.6, material: "gloss:loss", at: [-3.2, 0] },
+        last: { shape: "box", size: [0.5, 1, 0.14], material: "satin:concept", at: [2.6, 0], turn: 90 },
+      },
+      moves: [
+        { at: 0.9, actor: "ball", do: "move", to: [-2.05, 0], for: 0.7, curve: "in" },
+        { at: 1.55, actor: "tile-*", do: "tip", side: "back", degrees: 66, for: 0.5, each: 0.16 },
+        { at: 3.4, actor: "last", do: "glow", strength: 0.6 },
+      ],
+      shots: [
+        { at: 0, look: ["ball", "tile-*"], from: [-24, 16], move: "push" },
+        { at: 1.5, look: ["tile-*", "last"], from: [22, 12], move: "pull" },
+        { at: 3.3, look: "last", from: [30, 7], fill: 0.55, move: "push" },
+      ],
+      words: [{ at: 3.6, text: "Uno resta in piedi" }],
+      floor: "ground",
+    },
+    cues: {},
+  },
 ];

@@ -9,6 +9,7 @@ import { loadLibrary, soundPath, trackPath } from "./library.ts";
 import { parseFace } from "./media/face.ts";
 import { lastFrame, lastFrameAlpha, prepareMusic, prepareVoice, probeDuration, type Loudness, type Recording } from "./media/ffmpeg.ts";
 import { resolvePlan, type ResolvedCaption, type ResolvedPlan } from "./plan/resolve.ts";
+import { ownScenes } from "./own-scenes.ts";
 import { parsePlan, type Platform } from "./plan/schema.ts";
 import { parseTranscript } from "./plan/transcript.ts";
 import { Manifest } from "./scenes/assembly-motion.ts";
@@ -34,6 +35,11 @@ export interface BuildOptions {
 
 export function modelDir(ref: string, planDir: string): string {
   return ref.startsWith("fenix:") ? path.join(MODELS, ref.slice("fenix:".length)) : path.resolve(planDir, ref);
+}
+
+function modelsOf(scene: ResolvedPlan["scenes"][number]): string[] {
+  const props = scene.props as { readonly model?: unknown; readonly actors?: Readonly<Record<string, { readonly model?: unknown }>> };
+  return [props.model, ...Object.values(props.actors ?? {}).map((actor) => actor.model)].filter((ref): ref is string => typeof ref === "string");
 }
 
 export interface BuildResult {
@@ -122,10 +128,11 @@ export async function build(planPath: string, outDir: string, platforms?: readon
   const library = await loadLibrary();
   const voiceDuration = spoken ? await probeDuration(from(spoken.audio)) : null;
   const videoDuration = input ? await probeDuration(from(input.video)) : null;
+  const kinds = new Map([...sceneKinds, ...(await ownScenes(plan, path.dirname(planFile)))]);
   const settled = resolvePlan(plan, {
     words,
     mediaDuration: voiceDuration ?? plan.duration ?? 0,
-    sceneTypes: sceneKinds,
+    sceneTypes: kinds,
     sounds: new Set(library.sounds.keys()),
     tracks: new Set(library.tracks.keys()),
   });
@@ -155,9 +162,8 @@ export async function build(planPath: string, outDir: string, platforms?: readon
     if (sound) await copyFile(soundPath(library, sound), asset("sfx", `${name}.wav`));
   }
   const models = new Map<string, LoadedModel>();
-  for (const scene of resolved.scenes) {
-    const ref = scene.type === "assembly-3d" ? (scene.props as { model?: unknown }).model : undefined;
-    if (typeof ref !== "string" || models.has(ref)) continue;
+  for (const ref of resolved.scenes.flatMap(modelsOf)) {
+    if (models.has(ref)) continue;
     const dir = modelDir(ref, path.dirname(planFile));
     const manifest = Manifest.parse(await readJson(path.join(dir, "parts.json")).catch(() => {
       throw new Error(`model "${ref}": no parts.json in ${dir} (run fenix cad first)`);
@@ -196,7 +202,7 @@ export async function build(planPath: string, outDir: string, platforms?: readon
     plan: resolved,
     faces,
     theme,
-    kinds: sceneKinds,
+    kinds,
     sounds: library.sounds,
     media: { video: videoDuration, voice: voiceDuration, music: music !== null, hold, person: person !== null },
     models,

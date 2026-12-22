@@ -26,6 +26,34 @@ def bounds(shape):
     return [round(v, 6) for v in low], [round(v, 6) for v in high]
 
 
+def point(v):
+    return [round(v[0] / 1000, 6), round(v[2] / 1000, 6), round(-v[1] / 1000, 6)]
+
+
+def rigged(module, groups):
+    joints = {}
+    for group, joint in module.get("JOINTS", {}).items():
+        if group not in groups or joint["parent"] not in groups:
+            sys.exit(f"JOINTS: {group} -> {joint['parent']}: both must be groups of parts ({', '.join(sorted(groups))})")
+        joints[group] = {"parent": joint["parent"], "at": point(joint["at"])}
+    for group in joints:
+        seen, step = {group}, joints[group]["parent"]
+        while step in joints:
+            if step in seen:
+                sys.exit(f"JOINTS: {group} hangs from itself")
+            seen.add(step)
+            step = joints[step]["parent"]
+    poses = {}
+    for name, pose in module.get("POSES", {}).items():
+        turns = {}
+        for group, (x, y, z) in pose.get("turns", {}).items():
+            if group not in groups:
+                sys.exit(f"POSES.{name}: {group} is not a group of parts")
+            turns[group] = [x, z, -y]
+        poses[name] = {"turns": turns, "lift": round(pose.get("lift", 0) / 1000, 6)}
+    return joints, poses
+
+
 def creases(shape):
     _, triangles = shape.tessellate(0.05, 0.3)
     owners = {}
@@ -162,7 +190,9 @@ def main():
         "clashing": clashing,
         "floating": floating,
     }
-    (out / "parts.json").write_text(json.dumps({"name": root.label, "unit": "m", "parts": manifest, "gate": gate}, indent=1) + "\n")
+    joints, poses = rigged(module, {entry["group"] for entry in manifest})
+    rig = {**({"joints": joints} if joints else {}), **({"poses": poses} if poses else {})}
+    (out / "parts.json").write_text(json.dumps({"name": root.label, "unit": "m", "parts": manifest, **rig, "gate": gate}, indent=1) + "\n")
     print(json.dumps({"parts": len(manifest), "groups": len({p["group"] for p in manifest}), "gate": gate}))
 
 

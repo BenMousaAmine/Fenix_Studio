@@ -19,6 +19,8 @@ export const Manifest = z.object({
       }),
     )
     .min(1),
+  joints: z.record(z.string(), z.object({ parent: z.string(), at: Vec })).optional(),
+  poses: z.record(z.string(), z.object({ turns: z.record(z.string(), Vec), lift: z.number().default(0) })).optional(),
   gate: z
     .object({ triangles: z.number(), eased: z.number(), materials: z.number(), surfaces: z.number(), clashing: z.array(z.tuple([z.string(), z.string(), z.number()])), floating: z.array(z.string()) })
     .optional(),

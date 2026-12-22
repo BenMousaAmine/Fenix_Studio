@@ -12,6 +12,7 @@ import { notes } from "./notes.ts";
 import { notificationStack } from "./notification-stack.ts";
 import { object3d, phone3d } from "./object-3d.ts";
 import { sectionCard } from "./section-card.ts";
+import { stage3d } from "./stage-3d.ts";
 import { title3d } from "./title-3d.ts";
 import type { SceneKind } from "./types.ts";
 
@@ -32,6 +33,7 @@ const kinds: readonly SceneKind[] = [
   exploded3d,
   title3d,
   assembly3d,
+  stage3d,
 ];
 
 export const sceneKinds: ReadonlyMap<string, SceneKind> = new Map(kinds.map((kind) => [kind.name, kind]));

@@ -14,8 +14,8 @@ export function finishTimes(files: ReadonlyMap<string, string>): FinishTimes | n
   let frames = 0;
   for (const [name, text] of files) {
     if (!name.startsWith("motion/")) continue;
-    const motion = JSON.parse(text) as { spec: { duration: number }; fps: number };
-    frames += Math.ceil(motion.spec.duration * motion.fps);
+    const motion = JSON.parse(text) as { spec?: { duration: number }; stage?: { duration: number }; fps: number };
+    frames += Math.ceil((motion.stage ?? motion.spec)!.duration * motion.fps);
   }
   if (frames === 0) return null;
   const cycles = Math.round(frames * SECONDS_PER_FRAME.cycles);

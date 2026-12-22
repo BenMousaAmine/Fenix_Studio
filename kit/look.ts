@@ -86,6 +86,7 @@ export async function lookAtModel(modelDir: string): Promise<Sheet> {
   const manifest = Manifest.parse(JSON.parse(await readFile(path.join(dir, "parts.json"), "utf8")));
   const groups = [...new Set(manifest.parts.map((part) => part.group))];
   const named = groups.slice(0, 8).map((group) => ({ parts: [group], label: group }));
+  const poses = Object.keys(manifest.poses ?? {}).slice(0, 6);
   const turn = Math.PI / 2;
   const work = await mkdtemp(path.join(os.tmpdir(), "fenix-model-"));
   try {
@@ -95,15 +96,21 @@ export async function lookAtModel(modelDir: string): Promise<Sheet> {
       JSON.stringify({
         version: 1,
         title: "model",
-        duration: 10,
+        duration: 10 + poses.length + 0.5,
         hold: 0,
-        scenes: { m: { use: "assembly-3d", props: { model: dir, stage: "light", spin: 1, steps: named, shots: [{ frame: "wide" }] }, cues: { explode: 5, labels: named.map(() => 6.2) } } },
-        shots: [{ at: 0, layout: "full", scene: "m" }],
+        scenes: {
+          m: { use: "assembly-3d", props: { model: dir, stage: "light", spin: 1, steps: named, shots: [{ frame: "wide" }] }, cues: { explode: 5, labels: named.map(() => 6.2) } },
+          ...(poses.length > 0 ? { p: { use: "stage-3d", props: { actors: { m: { model: dir } }, moves: poses.map((pose, i) => ({ at: 10.2 + i, actor: "m", do: "pose", pose, for: 0.4 })), shots: [{ at: 10, look: "m", from: [35, 12], move: "hold", fill: 0.9 }], light: "look" } } } : {}),
+        },
+        shots: [{ at: 0, layout: "full", scene: "m" }, ...(poses.length > 0 ? [{ at: 10, layout: "full", scene: "p" }] : [])],
       }),
     );
     const result = await build(plan, path.join(work, "build"));
     const file = await nextFile(path.join(path.dirname(dir), "..", "look"));
-    const shots = [0, 1, 2, 3].map((i) => ({ time: round(i * turn), label: `assembled, turned ${i * 90}` })).concat([{ time: 6.9, label: "exploded" }, { time: round(6.9 + turn), label: "exploded, turned 90" }]);
+    const shots = [0, 1, 2, 3]
+      .map((i) => ({ time: round(i * turn), label: `assembled, turned ${i * 90}` }))
+      .concat([{ time: 6.9, label: "exploded" }, { time: round(6.9 + turn), label: "exploded, turned 90" }])
+      .concat(poses.map((pose, i) => ({ time: round(10.85 + i), label: `pose ${pose}` })));
     await sheet(result.outDir, shots, file, { columns: 3, width: 640, crop: [0.14, 0.86] });
     return { file, times: shots.map((shot) => shot.time) };
   } finally {

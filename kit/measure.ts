@@ -9,7 +9,7 @@ import { python, PYTHON } from "./prepare.ts";
 
 const MOST_FRAMES = 36;
 const TITLE_KINDS = new Set(["headline", "section-card", "title-3d"]);
-const SUBJECT_3D = new Set(["assembly-3d", "exploded-3d", "object-3d", "phone-3d"]);
+const SUBJECT_3D = new Set(["assembly-3d", "exploded-3d", "object-3d", "phone-3d", "stage-3d"]);
 
 const Timeline = z.object({
   duration: z.number(),

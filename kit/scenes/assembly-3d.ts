@@ -27,7 +27,7 @@ export function chipLines(label: string, theme: Theme, room: number): readonly s
   return splits.reduce((best, lines) => (widest(lines) < widest(best) ? lines : best));
 }
 
-function floorScript(theme: Theme): string {
+export function floorScript(theme: Theme): string {
   const { floor, floorColor } = theme.stage;
   if (floor === "none") return "";
   if (floor === "disc") {
